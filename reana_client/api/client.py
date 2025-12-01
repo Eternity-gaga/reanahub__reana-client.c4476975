@@ -688,9 +688,6 @@ def get_workflow_parameters(workflow, access_token):
               a dictionary of workflow parameters under the ``parameters`` key.
     """
     try:
-        response, http_response = current_rs_api_client.api.get_workflow_parameters(
-            workflow_id_or_name=workflow, access_token=access_token
-        ).result()
         if http_response.status_code == 200:
             return response
         else:
