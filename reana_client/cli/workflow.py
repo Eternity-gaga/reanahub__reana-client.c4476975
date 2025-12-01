@@ -340,24 +340,9 @@ def workflows_list(  # noqa: C901
 @check_connection
 @click.pass_context
 def workflow_create(ctx, file, name, skip_validation, access_token):  # noqa: D301
-    """Create a new workflow.
 
-    The ``create`` command allows to create a new workflow from reana.yaml
-    specifications file. The file is expected to be located in the current
-    working directory, or supplied via command-line -f option, see examples
-    below.
-
-    Examples:\n
-    \t $ reana-client create\n
-    \t $ reana-client create -w myanalysis\n
-    \t $ reana-client create -w myanalysis -f myreana.yaml\n
-    """
-    from reana_client.api.client import create_workflow
+    specification_filename = click.format_filename(file)
     from reana_client.utils import get_api_url
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     # Check that name is not an UUIDv4.
     # Otherwise it would mess up `--workflow` flag usage because no distinction
@@ -366,7 +351,9 @@ def workflow_create(ctx, file, name, skip_validation, access_token):  # noqa: D3
         display_message("Workflow name cannot be a valid UUIDv4", msg_type="error")
         sys.exit(1)
 
-    specification_filename = click.format_filename(file)
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         reana_specification = load_validate_reana_spec(
@@ -398,6 +385,19 @@ def workflow_create(ctx, file, name, skip_validation, access_token):  # noqa: D3
         filenames=(specification_filename,),
         access_token=access_token,
     )
+    """Create a new workflow.
+
+    The ``create`` command allows to create a new workflow from reana.yaml
+    specifications file. The file is expected to be located in the current
+    working directory, or supplied via command-line -f option, see examples
+    below.
+
+    Examples:\n
+    \t $ reana-client create\n
+    \t $ reana-client create -w myanalysis\n
+    \t $ reana-client create -w myanalysis -f myreana.yaml\n
+    """
+    from reana_client.api.client import create_workflow
 
 
 @workflow_execution_group.command("start")
