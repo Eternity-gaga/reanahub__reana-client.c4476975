@@ -560,9 +560,7 @@ def workflow_start(
     "execute. [default=reana.yaml]",
 )
 @click.pass_context
-def workflow_restart(
-    ctx, workflow, access_token, parameters, options, file
-):  # noqa: D301
+def workflow_restart(ctx, workflow, access_token, parameters, options, file):
     """Restart previously run workflow.
 
     The ``restart`` command allows to restart a previous workflow on the same
@@ -577,64 +575,51 @@ def workflow_restart(
     ``-o`` or ``--options``.  The input parameters and operational options can be
     repetitive.
 
-    Examples:\n
-    \t $ reana-client restart -w myanalysis.42 -p sleeptime=10 -p myparam=4\n
-    \t $ reana-client restart -w myanalysis.42 -p myparam=myvalue\n
-    \t $ reana-client restart -w myanalysis.42 -o TARGET=gendata\n
-    \t $ reana-client restart -w myanalysis.42 -o FROM=fitdata
+    Examples:
+
+    	 $ reana-client restart -w myanalysis.42 -p sleeptime=10 -p myparam=4
+
+    	 $ reana-client restart -w myanalysis.42 -p myparam=myvalue
+
+    	 $ reana-client restart -w myanalysis.42 -o TARGET=gendata
+
+    	 $ reana-client restart -w myanalysis.42 -o FROM=fitdata
     """
-    from reana_client.utils import get_api_url
-    from reana_client.api.client import (
-        get_workflow_parameters,
-        get_workflow_status,
-        start_workflow,
-    )
+    from reana_client.api.client import restart_workflow, get_workflow_parameters
+    from reana_client.utils import load_validate_reana_spec, get_api_url
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    parsed_parameters = {
-        "input_parameters": parameters,
-        "operational_options": options,
-        "restart": True,
-    }
+    parsed_parameters = {"input_parameters": parameters, "operational_options": options}
+    reana_spec = None
+
     if file:
-        specification_filename = click.format_filename(file)
-        parsed_parameters["reana_specification"] = load_validate_reana_spec(
-            click.format_filename(file)
-        )
-        # upload new specification
-        ctx.invoke(
-            upload_files,
-            workflow=workflow,
-            filenames=(specification_filename,),
-            access_token=access_token,
-        )
-
-    if parameters or options:
         try:
-            if "reana_specification" in parsed_parameters:
-                workflow_type = parsed_parameters["reana_specification"]["workflow"][
-                    "type"
-                ]
-                original_parameters = (
-                    parsed_parameters["reana_specification"]
-                    .get("inputs", {})
-                    .get("parameters", {})
-                )
-            else:
-                response = get_workflow_parameters(workflow, access_token)
-                workflow_type = response["type"]
-                original_parameters = response["parameters"]
+            reana_spec = load_validate_reana_spec(
+                click.format_filename(file),
+                access_token=access_token,
+                skip_validation=False,
+            )
+        except Exception as e:
+            display_message(
+                "Cannot validate REANA specification file: \n{}".format(str(e)),
+                msg_type="error",
+            )
+            sys.exit(1)
 
-            parsed_parameters["operational_options"] = validate_operational_options(
+    if workflow:
+        try:
+            response = get_workflow_parameters(workflow, access_token)
+            workflow_type = response["type"]
+            original_parameters = response["parameters"]
+            validate_operational_options(
                 workflow_type, parsed_parameters["operational_options"]
             )
             parsed_parameters["input_parameters"] = validate_input_parameters(
                 parsed_parameters["input_parameters"], original_parameters
             )
-
         except REANAValidationError as e:
             display_message(e.message, msg_type="error")
             sys.exit(1)
@@ -646,23 +631,26 @@ def workflow_restart(
             )
             sys.exit(1)
 
-    try:
-        logging.info("Connecting to {0}".format(get_api_url()))
-        response = start_workflow(workflow, access_token, parsed_parameters)
-        workflow = response["workflow_name"] + "." + str(response["run_number"])
-        current_status = get_workflow_status(workflow, access_token).get("status")
-        display_message(
-            get_workflow_status_change_msg(workflow, current_status),
-            msg_type="success",
-        )
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message(
-            "Cannot start workflow {}: \n{}".format(workflow, str(e)),
-            msg_type="error",
-        )
-        sys.exit(1)
+        try:
+            logging.info("Connecting to {0}".format(get_api_url()))
+            restart_workflow(
+                workflow,
+                access_token,
+                parameters=parsed_parameters,
+                specification=reana_spec,
+            )
+            display_message(
+                get_workflow_status_change_msg(workflow, "restarted"),
+                msg_type="success",
+            )
+        except Exception as e:
+            logging.debug(traceback.format_exc())
+            logging.debug(str(e))
+            display_message(
+                "Cannot restart workflow {}: \n{}".format(workflow, str(e)),
+                msg_type="error",
+            )
+            sys.exit(1)
 
 
 @workflow_execution_group.command("status")
