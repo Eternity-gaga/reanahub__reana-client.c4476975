@@ -1207,11 +1207,11 @@ def workflow_delete(
             logging.info("Connecting to {0}".format(get_api_url()))
             delete_workflow(workflow, all_runs, should_delete_workspace, access_token)
             if all_runs:
+                message = get_workflow_status_change_msg(workflow, "deleted")
+            else:
                 message = "All workflows named '{}' have been deleted.".format(
                     workflow.split(".")[0]
                 )
-            else:
-                message = get_workflow_status_change_msg(workflow, "deleted")
             display_message(message, msg_type="success")
 
         except Exception as e:
