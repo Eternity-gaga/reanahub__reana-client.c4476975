@@ -122,50 +122,6 @@ def get_files(
         _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         logging.info('Workflow "{}" selected'.format(workflow))
-        try:
-            response = list_files(
-                workflow, access_token, filename, page, size, search_filter
-            )
-            data = []
-            file_path = get_path_from_operation_id(
-                current_rs_api_client.swagger_spec.spec_dict["paths"], "download_file"
-            )
-            urls = []
-            for file_ in response:
-                if not file_["name"].startswith(FILES_BLACKLIST):
-                    data.append(
-                        list(
-                            map(
-                                str,
-                                [
-                                    file_["name"],
-                                    file_["size"][human_readable_or_raw],
-                                    file_["last-modified"],
-                                ],
-                            )
-                        )
-                    )
-                    urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
-                            workflow_id_or_name=workflow, file_name=file_["name"]
-                        )
-                    )
-            if output_format == URL:
-                display_message("\n".join(urls))
-            else:
-                display_formatted_output(data, headers, _format, output_format)
-
-        except Exception as e:
-            logging.debug(traceback.format_exc())
-            logging.debug(str(e))
-
-            display_message(
-                "Something went wrong while retrieving file list"
-                " for workflow {0}:\n{1}".format(workflow, str(e)),
-                msg_type="error",
-            )
-            sys.exit(1)
 
 
 @files_group.command("download")
@@ -520,18 +476,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    try:
-        mv_files(source, target, workflow, access_token)
-        display_message(
-            "{} was successfully moved to {}.".format(source, target),
-            msg_type="success",
-        )
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message("Something went wrong. {}".format(e), msg_type="error")
-        sys.exit(1)
 
 
 @files_group.command("prune")

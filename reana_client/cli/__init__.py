@@ -30,7 +30,10 @@ class Config(object):
 
     def __init__(self):
         """Initialize config variables."""
+        self.api_client = None
+        self.current_workflow = None
         self.reana_server_url = get_api_url()
+        self.access_token = os.getenv('REANA_ACCESS_TOKEN', '')
 
 
 class ReanaCLI(click.Group):
