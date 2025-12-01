@@ -569,20 +569,6 @@ def prune_files(
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
-        display_message(response["message"], msg_type="success")
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message(
-            "Workspace could not be pruned: \n{}".format(e),
-            msg_type="error",
-        )
-        sys.exit(1)
-
 
 @files_group.command("du")
 @add_workflow_option
