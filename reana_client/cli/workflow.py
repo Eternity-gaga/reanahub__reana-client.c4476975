@@ -359,13 +359,6 @@ def workflow_create(ctx, file, name, skip_validation, access_token):  # noqa: D3
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    # Check that name is not an UUIDv4.
-    # Otherwise it would mess up `--workflow` flag usage because no distinction
-    # could be made between the name and actual UUID of workflow.
-    if is_uuid_v4(name):
-        display_message("Workflow name cannot be a valid UUIDv4", msg_type="error")
-        sys.exit(1)
-
     specification_filename = click.format_filename(file)
 
     try:
