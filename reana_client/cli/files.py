@@ -518,8 +518,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     from reana_client.api.client import get_workflow_status, list_files, mv_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         mv_files(source, target, workflow, access_token)
