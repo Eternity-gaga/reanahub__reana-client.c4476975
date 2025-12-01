@@ -113,8 +113,6 @@ def get_files(
     from reana_client.api.client import current_rs_api_client, list_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     search_filter = None
     headers = ["name", "size", "last-modified"]
@@ -199,12 +197,6 @@ def download_files(
     from reana_client.api.client import download_file, get_workflow_specification
 
     def display_files_content(binary_file: bytes, multiple_files_zipped: bool) -> None:
-        """Write file(s) content to the standard output.
-
-        :param binary_file: The file(s) to print to the standard output.
-        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
-            file or a zip archive containing multiple files.
-        """
         if multiple_files_zipped:
             with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
                 for entry in zip_file.infolist():
@@ -212,6 +204,12 @@ def download_files(
                         click.echo(zip_file.read(entry), nl=False)
         else:
             click.echo(binary_file, nl=False)
+        """Write file(s) content to the standard output.
+
+        :param binary_file: The file(s) to print to the standard output.
+        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
+            file or a zip archive containing multiple files.
+        """
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
