@@ -113,8 +113,6 @@ def get_files(
     from reana_client.api.client import current_rs_api_client, list_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     search_filter = None
     headers = ["name", "size", "last-modified"]
@@ -152,9 +150,9 @@ def get_files(
                         )
                     )
             if output_format == URL:
-                display_message("\n".join(urls))
-            else:
                 display_formatted_output(data, headers, _format, output_format)
+            else:
+                display_message("\n".join(urls))
 
         except Exception as e:
             logging.debug(traceback.format_exc())
