@@ -29,22 +29,13 @@ from reana_client.version import __version__
 
 def findfiles(wo, fn=None):
     """Return a list CWL workflow files."""
-    if fn is None:
-        fn = []
-    if isinstance(wo, dict):
-        if wo.get("class") == "File":
-            fn.append(wo)
-            findfiles(wo.get("secondaryFiles"), fn)
-        elif wo.get("class") == "Directory":
-            fn.append(wo)
-            findfiles(wo.get("secondaryFiles"), fn)
-        else:
-            for w in wo.values():
-                findfiles(w, fn)
-    elif isinstance(wo, list):
-        for w in wo:
-            findfiles(w, fn)
-    return fn
+    files = []
+    if not wo:
+        return files
+    for file_dep_obj in wo:
+        if isinstance(file_dep_obj, dict) and file_dep_obj.get("location"):
+            files.append({"location": file_dep_obj["location"]})
+    return files
 
 
 def get_file_dependencies_obj(cwl_obj, basedir):
