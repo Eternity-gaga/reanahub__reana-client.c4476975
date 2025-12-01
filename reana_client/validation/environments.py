@@ -417,13 +417,22 @@ class EnvironmentValidatorYadage(EnvironmentValidatorBase):
         """Extract environments yadage workflow steps."""
 
         def traverse_yadage_workflow(stages):
+            """Traverse through yadage workflow stages and extract environments.
+
+            :param stages: List of yadage workflow stages.
+            :returns: List of environments from all workflow steps.
+            """
             environments = []
             for stage in stages:
-                if "workflow" in stage["scheduler"]:
-                    nested_stages = stage["scheduler"]["workflow"].get("stages", {})
-                    environments += traverse_yadage_workflow(nested_stages)
-                else:
-                    environments.append(stage["scheduler"]["step"]["environment"])
+                if "scheduler" in stage:
+                    scheduler = stage["scheduler"]
+                    if "parameters" in scheduler and "step" in scheduler["parameters"]:
+                        step = scheduler["parameters"]["step"]
+                        if "environment" in step:
+                            environments.append(step["environment"])
+                elif "workflow" in stage:
+                    nested_stages = stage["workflow"].get("stages", [])
+                    environments.extend(traverse_yadage_workflow(nested_stages))
             return environments
 
         return traverse_yadage_workflow(self.workflow_steps)
