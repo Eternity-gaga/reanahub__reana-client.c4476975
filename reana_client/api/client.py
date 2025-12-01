@@ -297,8 +297,6 @@ def create_workflow_from_json(
         reana_yaml["workflow"]["type"] = workflow_engine
         if parameters:
             reana_yaml["inputs"] = parameters
-        if outputs:
-            reana_yaml["outputs"] = outputs
         validate_reana_yaml(reana_yaml)
         reana_specification = reana_yaml
         (response, http_response) = current_rs_api_client.api.create_workflow(
@@ -308,13 +306,6 @@ def create_workflow_from_json(
             workflow_name=name,
             access_token=access_token,
         ).result()
-        if http_response.status_code == 201:
-            return response
-        else:
-            raise Exception(
-                "Expected status code 201 but replied with "
-                "{status_code}".format(status_code=http_response.status_code)
-            )
 
     except HTTPError as e:
         logging.debug(
