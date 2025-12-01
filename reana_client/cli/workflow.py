@@ -847,7 +847,6 @@ def workflow_logs(
         "status": "status",
     }
     steps = []
-    chosen_filters = dict()
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
@@ -856,7 +855,6 @@ def workflow_logs(
         if filters:
             try:
                 for f in filters:
-                    key, value = f.split("=")
                     if key not in available_filters:
                         display_message(
                             "Filter '{}' is not valid.\n"
@@ -903,7 +901,6 @@ def workflow_logs(
                 page=page,
                 size=size,
             )
-            workflow_logs = json.loads(response["logs"])
             if filters:
                 for key, value in chosen_filters.items():
                     unwanted_steps = [
