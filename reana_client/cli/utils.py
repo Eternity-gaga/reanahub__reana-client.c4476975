@@ -233,34 +233,28 @@ def format_data(parsed_filters, headers, tablib_data):
     return tablib_data, column_headers or []
 
 
-def display_formatted_output(
-    data: List[List[str]],
-    headers: List[str],
-    _format: Tuple[str],
-    output_format: Optional[str],
-) -> None:
+def display_formatted_output(data: List[List[str]], headers: List[str],
+    _format: Tuple[str], output_format: Optional[str]) ->None:
     """Format and display output data."""
     tablib_data = tablib.Dataset()
     tablib_data.headers = headers
-
     for row in data:
-        tablib_data.append(row=row, tags=row)
+        tablib_data.append(row)
 
     if _format:
-        parsed_format_filters = parse_format_parameters(_format)
-        tablib_data, filtered_headers = format_data(
-            parsed_format_filters, headers, tablib_data
+        parsed_filters = parse_format_parameters(_format)
+        filtered_data, filtered_headers = format_data(
+            parsed_filters, headers, tablib_data
         )
         if output_format == JSON:
-            display_message(json.dumps(tablib_data))
+            click.echo(json.dumps(filtered_data))
         else:
-            tablib_data = [list(item.values()) for item in tablib_data]
-            click_table_printer(filtered_headers, filtered_headers, tablib_data)
+            click_table_printer(filtered_headers, filtered_data)
     else:
         if output_format == JSON:
-            display_message(tablib_data.export(output_format))
+            click.echo(tablib_data.export("json"))
         else:
-            click_table_printer(headers, _format, data)
+            click_table_printer(headers, data)
 
 
 def format_session_uri(reana_server_url, path, access_token):
