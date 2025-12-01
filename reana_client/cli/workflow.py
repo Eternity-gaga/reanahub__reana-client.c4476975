@@ -914,12 +914,6 @@ def workflow_logs(
                     for job_id in unwanted_steps:
                         del workflow_logs["job_logs"][job_id]
 
-            if json_format:
-                display_message(json.dumps(workflow_logs, indent=2))
-                sys.exit(0)
-            else:
-                from reana_client.cli.utils import output_user_friendly_logs
-
             output_user_friendly_logs(
                 workflow_logs, None if not steps else list(set(steps))
             )
