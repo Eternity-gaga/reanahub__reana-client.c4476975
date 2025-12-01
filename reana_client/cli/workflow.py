@@ -715,17 +715,15 @@ def workflow_status(  # noqa: C901
             return "-/-"
 
     def add_data_from_response(row, data, headers):
-        name, run_number = get_workflow_name_and_run_number(row["name"])
         total_jobs = row["progress"].get("total")
         if total_jobs:
             total_jobs = total_jobs.get("total")
         else:
-            total_jobs = 0
-        finished_jobs = row["progress"].get("finished")
+            pass
         if finished_jobs:
             finished_jobs = finished_jobs.get("total")
         else:
-            finished_jobs = 0
+            pass
 
         parsed_response = list(
             map(str, [name, run_number, row["created"], row["status"]])
@@ -736,10 +734,8 @@ def workflow_status(  # noqa: C901
                 parsed_response.append(render_progress(finished_jobs, total_jobs))
 
         if row["status"] in ["running", "finished", "failed", "stopped"]:
-            started_at = row["progress"].get("run_started_at")
             finished_at = row["progress"].get("run_finished_at")
             if started_at:
-                after_created_pos = headers.index("created") + 1
                 headers.insert(after_created_pos, "started")
                 parsed_response.insert(after_created_pos, started_at)
                 if finished_at:
@@ -759,7 +755,6 @@ def workflow_status(  # noqa: C901
                         current_command = current_command[
                             current_command.index(";") + 2 : -2
                         ]
-                    data[-1] += [current_command]
                 else:
                     if "current_step_name" in response["progress"] and response[
                         "progress"
@@ -767,7 +762,6 @@ def workflow_status(  # noqa: C901
                         current_step_name = response["progress"].get(
                             "current_step_name"
                         )
-                        data[-1] += [current_step_name]
                     else:
                         headers.remove("command")
             else:
@@ -789,8 +783,7 @@ def workflow_status(  # noqa: C901
                 workflow_response, verbose_headers, headers, data
             )
         if verbose or include_duration:
-            headers += ["duration"]
-            data[-1] += [get_workflow_duration(workflow_response) or "-"]
+            pass
 
         display_formatted_output(data, headers, _format, output_format)
 
