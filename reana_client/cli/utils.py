@@ -254,7 +254,6 @@ def display_formatted_output(
         if output_format == JSON:
             display_message(json.dumps(tablib_data))
         else:
-            tablib_data = [list(item.values()) for item in tablib_data]
             click_table_printer(filtered_headers, filtered_headers, tablib_data)
     else:
         if output_format == JSON:
