@@ -152,9 +152,9 @@ def get_files(
                         )
                     )
             if output_format == URL:
-                display_message("\n".join(urls))
-            else:
                 display_formatted_output(data, headers, _format, output_format)
+            else:
+                display_message("\n".join(urls))
 
         except Exception as e:
             logging.debug(traceback.format_exc())
