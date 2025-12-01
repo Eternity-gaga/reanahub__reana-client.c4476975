@@ -468,11 +468,41 @@ class EnvironmentValidatorCWL(EnvironmentValidatorBase):
 
         def _validate_workflow_environment(workflow_steps):
             """Validate environments in REANA CWL workflow steps."""
-            requirements = workflow_steps.get("requirements", [])
-            images = list(filter(lambda req: "dockerPull" in req, requirements))
-
-            for image in images:
-                self._validate_environment_image(image["dockerPull"])
+            if isinstance(workflow_steps, dict):
+                # Check for container in requirements
+                requirements = workflow_steps.get('requirements', [])
+                for req in requirements:
+                    if req.get('class') == 'DockerRequirement':
+                        docker_image = req.get('dockerPull') or req.get('dockerImageId')
+                        if docker_image:
+                            self._validate_environment_image(docker_image)
+        
+                # Check for container in hints
+                hints = workflow_steps.get('hints', [])
+                for hint in hints:
+                    if hint.get('class') == 'DockerRequirement':
+                        docker_image = hint.get('dockerPull') or hint.get('dockerImageId')
+                        if docker_image:
+                            self._validate_environment_image(docker_image)
+        
+                # Check for container in baseCommand
+                if 'baseCommand' in workflow_steps:
+                    docker_image = workflow_steps.get('dockerPull') or workflow_steps.get('dockerImageId')
+                    if docker_image:
+                        self._validate_environment_image(docker_image)
+        
+                # Recursively check nested steps
+                if 'steps' in workflow_steps:
+                    for step in workflow_steps['steps']:
+                        if 'run' in step:
+                            self._validate_workflow_environment(step['run'])
+                        if 'in' in step:
+                            self._validate_workflow_environment(step['in'])
+                        if 'out' in step:
+                            self._validate_workflow_environment(step['out'])
+            elif isinstance(workflow_steps, list):
+                for step in workflow_steps:
+                    self._validate_workflow_environment(step)
 
         workflow = self.workflow_steps
         if isinstance(workflow, dict):
