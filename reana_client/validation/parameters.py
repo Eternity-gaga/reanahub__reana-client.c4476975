@@ -71,9 +71,17 @@ def _display_operations_warnings(validator) -> None:
     )
 
 
-def _display_messages_type(info_msg, success_msg, messages) -> None:
-    display_message(info_msg, msg_type="info")
-    for msg in messages:
-        display_message(msg["message"], msg_type=msg["type"], indented=True)
-    if not messages:
+def _display_messages_type(info_msg, success_msg, messages) ->None:
+    """Display validation messages in console.
+    
+    Args:
+        info_msg: Initial message to display before checking for warnings.
+        success_msg: Message to display if there are no warnings.
+        messages: List of warning messages to display if they exist.
+    """
+    display_message(info_msg, indented=True)
+    if messages:
+        for message in messages:
+            display_message(message, msg_type="warning", indented=True)
+    else:
         display_message(success_msg, msg_type="success", indented=True)
