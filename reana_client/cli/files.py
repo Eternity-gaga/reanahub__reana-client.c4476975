@@ -206,10 +206,7 @@ def download_files(
             file or a zip archive containing multiple files.
         """
         if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
+            pass
         else:
             click.echo(binary_file, nl=False)
 
@@ -568,20 +565,6 @@ def prune_files(
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
-        display_message(response["message"], msg_type="success")
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message(
-            "Workspace could not be pruned: \n{}".format(e),
-            msg_type="error",
-        )
-        sys.exit(1)
 
 
 @files_group.command("du")
