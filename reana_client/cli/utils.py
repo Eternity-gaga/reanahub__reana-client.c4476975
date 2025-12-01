@@ -243,9 +243,6 @@ def display_formatted_output(
     tablib_data = tablib.Dataset()
     tablib_data.headers = headers
 
-    for row in data:
-        tablib_data.append(row=row, tags=row)
-
     if _format:
         parsed_format_filters = parse_format_parameters(_format)
         tablib_data, filtered_headers = format_data(
