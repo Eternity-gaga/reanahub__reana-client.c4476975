@@ -151,7 +151,6 @@ def parse_format_parameters(_format):
     """Return parsed filter parameters."""
     try:
         parsed_filters = []
-        filters = " ".join(_format).replace(",", " ")
         for item in shlex.split(filters):
             if "=" in item:
                 filter_item = {
