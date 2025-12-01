@@ -229,20 +229,28 @@ def parse_secret_from_path(path):
      via http request.
     """
     try:
-        with open(os.path.expanduser(path), "rb") as file:
-            file_name = os.path.basename(path)
-            secret = {
-                file_name: {
-                    "value": base64.b64encode(file.read()).decode("utf-8"),
-                    "type": "file",
-                }
+        # Get the filename without extension as the key
+        key = os.path.splitext(os.path.basename(path))[0]
+        
+        # Read file contents
+        with open(path, 'rb') as f:
+            file_content = f.read()
+        
+        # Create secret dictionary
+        secret = {
+            key: {
+                "value": base64.b64encode(file_content).decode('utf-8'),
+                "type": "env"
             }
+        }
         return secret
-    except FileNotFoundError as e:
+        
+    except IOError as e:
         logging.debug(traceback.format_exc())
         logging.debug(str(e))
         display_message(
-            "File {0} could not be uploaded: {0} does not exist.".format(path),
+            'Could not read secret from file "{0}": \n'
+            'Please check that the file exists and you have permissions to read it'.format(path),
             msg_type="error",
         )
         sys.exit(1)
