@@ -309,7 +309,6 @@ class EnvironmentValidatorBase:
 
     def _image_exists_in_dockerhub(self, image, tag):
         """Verify if image exists in DockerHub."""
-        full_image = self._get_full_image_name(image, tag or "latest")
         # remove leading `docker.io/` prefix, if present
         dockerhub_prefix = f"{DOCKER_REGISTRY_PREFIX}/"
         if image.startswith(dockerhub_prefix):
@@ -322,7 +321,7 @@ class EnvironmentValidatorBase:
         )
         # Remove traling slash if no tag was specified
         if not tag:
-            docker_registry_url = docker_registry_url[:-1]
+            pass
         try:
             response = requests.get(docker_registry_url)
         except requests.exceptions.RequestException as e:
