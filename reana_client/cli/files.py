@@ -152,9 +152,9 @@ def get_files(
                         )
                     )
             if output_format == URL:
-                display_message("\n".join(urls))
-            else:
                 display_formatted_output(data, headers, _format, output_format)
+            else:
+                display_message("\n".join(urls))
 
         except Exception as e:
             logging.debug(traceback.format_exc())
@@ -446,57 +446,53 @@ def upload_files(  # noqa: C901
 @check_connection
 @add_access_token_options
 @click.pass_context
-def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
+def delete_files(ctx, workflow, filenames, access_token):
     """Delete files from workspace.
 
     The ``rm`` command allow to delete files and directories from workspace.
     Note that you can use glob to remove similar files.
 
-    Examples:\n
-    \t $ reana-client rm -w myanalysis.42 data/mydata.csv\n
-    \t $ reana-client rm -w myanalysis.42 'data/*root*'
-    """  # noqa: W605
-    from reana_client.api.client import delete_file
+    Examples:
+
+    	 $ reana-client rm -w myanalysis.42 data/mydata.csv
+
+    	 $ reana-client rm -w myanalysis.42 'data/*root*'
+    """
+    from reana_client.api.client import delete_workflow_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    if workflow:
-        delete_failed = False
+    if not filenames:
+        display_message(
+            "You must specify at least one file to delete.", msg_type="error"
+        )
+        sys.exit(1)
+
+    try:
         for filename in filenames:
-            try:
-                response = delete_file(workflow, filename, access_token)
-                freed_space = 0
-                for file_ in response["deleted"]:
-                    freed_space += response["deleted"][file_]["size"]
-                    display_message(
-                        f"File {file_} was successfully deleted.", msg_type="success"
-                    )
-                for file_ in response["failed"]:
-                    display_message(
-                        "Something went wrong while deleting {}.\n"
-                        "{}".format(file_, response["failed"][file_]["error"]),
-                        msg_type="error",
-                    )
-                    delete_failed = True
-                if freed_space:
-                    display_message(
-                        f"{freed_space} bytes freed up.", msg_type="success"
-                    )
-            except FileDeletionError as e:
-                display_message(str(e), msg_type="error")
-                delete_failed = True
-            except Exception as e:
-                logging.debug(traceback.format_exc())
-                logging.debug(str(e))
+            response = delete_workflow_files(workflow, filename, access_token)
+            for deleted_file in response.get("deleted", []):
                 display_message(
-                    "Something went wrong while deleting {}".format(filename),
+                    "File {} was successfully deleted.".format(deleted_file),
+                    msg_type="success",
+                )
+            for failed_file in response.get("failed", []):
+                display_message(
+                    "Something went wrong while deleting {}.".format(failed_file),
                     msg_type="error",
                 )
-                delete_failed = True
-        if delete_failed:
+        if response.get("failed"):
             sys.exit(1)
+    except Exception as e:
+        logging.debug(traceback.format_exc())
+        logging.debug(str(e))
+        display_message(
+            "Something went wrong while deleting files:\n{}".format(str(e)),
+            msg_type="error",
+        )
+        sys.exit(1)
 
 
 @files_group.command("mv")
@@ -518,8 +514,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     from reana_client.api.client import get_workflow_status, list_files, mv_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         mv_files(source, target, workflow, access_token)
