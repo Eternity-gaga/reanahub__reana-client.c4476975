@@ -54,31 +54,48 @@ def secrets_group(ctx):
 )
 @add_access_token_options
 @check_connection
-def secrets_add(env, file, overwrite, access_token):  # noqa: D301
+def secrets_add(env, file, overwrite, access_token):
     """Add secrets from literal string or from file.
 
-    Examples:\n
-    \t $ reana-client secrets-add --env RUCIO_USERNAME=ruciouser\n
-    \t $ reana-client secrets-add --file userkey.pem\n
-    \t $ reana-client secrets-add --env VOMSPROXY_FILE=x509up_u1000\n
-    \t                            --file /tmp/x509up_u1000
-    """
-    from reana_client.api.client import add_secrets
+    Examples:
 
-    secrets_ = {}
-    for literal in env:
-        secret = parse_secret_from_literal(literal)
-        secrets_.update(secret)
-    for path in file:
-        secret = parse_secret_from_path(path)
-        secrets_.update(secret)
+    	 $ reana-client secrets-add --env RUCIO_USERNAME=ruciouser
+
+    	 $ reana-client secrets-add --file userkey.pem
+
+    	 $ reana-client secrets-add --env VOMSPROXY_FILE=x509up_u1000
+
+    	                            --file /tmp/x509up_u1000
+    """
+    from reana_client.api.client import upload_secrets
+
+    secrets = []
     try:
-        add_secrets(secrets_, overwrite, access_token)
+        if env:
+            for secret_env in env:
+                secrets.append(parse_secret_from_literal(secret_env))
+        if file:
+            for secret_file in file:
+                secrets.append(parse_secret_from_path(secret_file))
+        if not secrets:
+            display_message(
+                "No secrets were provided. Use --env or --file to add secrets.",
+                msg_type="error",
+            )
+            sys.exit(1)
+        response = upload_secrets(secrets, access_token, overwrite)
+        display_message(
+            "Secrets {} were successfully uploaded.".format(
+                ", ".join([secret["name"] for secret in secrets])
+            ),
+            msg_type="success",
+        )
     except REANASecretAlreadyExists as e:
         logging.debug(str(e), exc_info=True)
         display_message(
-            "One of the secrets already exists. No secrets were added. "
-            "If you want to overwrite it use --overwrite option.",
+            "Secrets {} already exist. Use --overwrite to overwrite them.".format(
+                ", ".join(e.existing_secrets_list)
+            ),
             msg_type="error",
         )
         sys.exit(1)
@@ -89,11 +106,6 @@ def secrets_add(env, file, overwrite, access_token):  # noqa: D301
             msg_type="error",
         )
         sys.exit(1)
-    else:
-        display_message(
-            "Secrets {} were successfully uploaded.".format(", ".join(secrets_.keys())),
-            msg_type="success",
-        )
 
 
 @secrets_group.command()
