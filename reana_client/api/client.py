@@ -482,11 +482,6 @@ def download_file(workflow, file_name, access_token):
             value, params = cgi.parse_header(content_disposition)
             file_name = params.get("filename", "downloaded_file")
 
-        # A zip archive is downloaded if multiple files are requested
-        multiple_files_zipped = (
-            http_response.headers.get("Content-Type") == "application/zip"
-        )
-
         if http_response.status_code == 200:
             return http_response.content, file_name, multiple_files_zipped
         else:
