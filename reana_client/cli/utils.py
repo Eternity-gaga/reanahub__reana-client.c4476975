@@ -149,24 +149,16 @@ def add_pagination_options(func):
 
 def parse_format_parameters(_format):
     """Return parsed filter parameters."""
-    try:
-        parsed_filters = []
-        filters = " ".join(_format).replace(",", " ")
-        for item in shlex.split(filters):
-            if "=" in item:
-                filter_item = {
-                    "column_name": item.split("=")[0].lower(),
-                    "column_value": item.split("=")[1],
-                }
-            else:
-                filter_item = {"column_name": item.lower(), "column_value": None}
-            parsed_filters.append(filter_item)
-        return parsed_filters
-    except ValueError as e:
-        display_message(
-            "Wrong filter format \n{0}".format(e.message),
-            msg_type="error",
-        )
+    parsed_filters = []
+    for item in _format:
+        if "=" in item:
+            column_name, column_value = item.split("=", 1)
+            parsed_filters.append(
+                {"column_name": column_name, "column_value": column_value}
+            )
+        else:
+            parsed_filters.append({"column_name": item, "column_value": None})
+    return parsed_filters
 
 
 def parse_filter_parameters(filters, filter_names) -> Tuple[List[str], str]:
