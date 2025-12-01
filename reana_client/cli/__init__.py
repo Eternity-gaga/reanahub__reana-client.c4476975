@@ -62,7 +62,6 @@ class ReanaCLI(click.Group):
             limit = formatter.width - 6 - max_cmd_length
             rows = []
             for group in ReanaCLI.cmd_groups:
-                item = {"rows": []}
                 item["group_help"] = group.get_short_help_str(limit)
                 for command in sorted(group.commands.items()):
                     if command[1] is None:
