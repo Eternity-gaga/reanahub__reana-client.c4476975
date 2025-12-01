@@ -1250,77 +1250,83 @@ def workflow_delete(
 @add_access_token_options
 @check_connection
 @click.pass_context
-def workflow_diff(
-    ctx, workflow_a, workflow_b, brief, access_token, context_lines
-):  # noqa: D301
+def workflow_diff(ctx, workflow_a, workflow_b, brief, access_token,
+    context_lines):
     """Show diff between two workflows.
 
     The ``diff`` command allows to compare two workflows, the workflow_a and
     workflow_b, which must be provided as arguments. The output will show the
     difference in workflow run parameters, the generated files, the logs, etc.
 
-    Examples:\n
-    \t $ reana-client diff myanalysis.42 myotheranalysis.43\n
-    \t $ reana-client diff myanalysis.42 myotheranalysis.43 --brief
+    Examples:
+
+    	 $ reana-client diff myanalysis.42 myotheranalysis.43
+
+    	 $ reana-client diff myanalysis.42 myotheranalysis.43 --brief
     """
-    from reana_client.api.client import diff_workflows
+    from reana_client.api.client import get_workflow_parameters, get_workflow_logs
+    from reana_client.api.client import list_files
+    import difflib
 
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+    def get_workflow_details(workflow):
+        """Get workflow parameters, files and logs."""
+        params = get_workflow_parameters(workflow, access_token)
+        files = list_files(workflow, access_token)['items']
+        logs = get_workflow_logs(workflow, access_token)['logs']
+        return {
+            'parameters': params,
+            'files': files,
+            'logs': logs
+        }
 
-    def print_color_diff(lines):
-        for line in lines:
-            line_color = None
-            if line[0] == "@":
-                line_color = "cyan"
-            elif line[0] == "-":
-                line_color = "red"
-            elif line[0] == "+":
-                line_color = "green"
-            click.secho(line, fg=line_color)
+    def print_diff(title, diff_lines):
+        """Print formatted diff output."""
+        if diff_lines:
+            click.secho(f"\n=== {title} ===", fg='yellow')
+            click.echo('\n'.join(diff_lines))
 
-    leading_mark = "==>"
     try:
-        response = diff_workflows(
-            workflow_a, workflow_b, brief, access_token, str(context_lines)
+        # Get workflow details
+        details_a = get_workflow_details(workflow_a)
+        details_b = get_workflow_details(workflow_b)
+
+        # Compare parameters
+        params_diff = difflib.unified_diff(
+            str(details_a['parameters']).splitlines(),
+            str(details_b['parameters']).splitlines(),
+            fromfile=workflow_a,
+            tofile=workflow_b,
+            n=context_lines
         )
-        if response.get("reana_specification"):
-            specification_diff = json.loads(response["reana_specification"])
-            nonempty_sections = {k: v for k, v in specification_diff.items() if v}
-            if not nonempty_sections:
-                click.secho(
-                    "{} No differences in REANA specifications.".format(leading_mark),
-                    bold=True,
-                    fg="yellow",
-                )
-            # Rename section workflow -> specification
-            if "workflow" in nonempty_sections:
-                nonempty_sections["specification"] = nonempty_sections.pop("workflow")
-            for section, content in nonempty_sections.items():
-                click.secho(
-                    "{} Differences in workflow {}".format(leading_mark, section),
-                    bold=True,
-                    fg="yellow",
-                )
-                print_color_diff(content)
-        display_message("")  # Leave 1 line for separation
-        workspace_diff = json.loads(response.get("workspace_listing"))
-        if workspace_diff:
-            workspace_diff = workspace_diff.splitlines()
-            click.secho(
-                "{} Differences in workflow workspace".format(leading_mark),
-                bold=True,
-                fg="yellow",
+        print_diff("Parameters differences", params_diff)
+
+        if not brief:
+            # Compare files
+            files_diff = difflib.unified_diff(
+                [f['name'] for f in details_a['files']],
+                [f['name'] for f in details_b['files']],
+                fromfile=workflow_a,
+                tofile=workflow_b,
+                n=context_lines
             )
-            print_color_diff(workspace_diff)
+            print_diff("Files differences", files_diff)
+
+            # Compare logs
+            logs_diff = difflib.unified_diff(
+                details_a['logs'].splitlines(),
+                details_b['logs'].splitlines(),
+                fromfile=workflow_a,
+                tofile=workflow_b,
+                n=context_lines
+            )
+            print_diff("Logs differences", logs_diff)
 
     except Exception as e:
         logging.debug(traceback.format_exc())
         logging.debug(str(e))
         display_message(
-            "Something went wrong when trying to get diff:\n{}".format(str(e)),
-            msg_type="error",
+            f"Cannot compare workflows {workflow_a} and {workflow_b}: \n{str(e)}",
+            msg_type="error"
         )
         sys.exit(1)
 
