@@ -570,9 +570,6 @@ def prune_files(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
         display_message(response["message"], msg_type="success")
     except Exception as e:
         logging.debug(traceback.format_exc())
