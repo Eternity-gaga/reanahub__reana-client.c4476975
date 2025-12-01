@@ -810,12 +810,6 @@ def stop_workflow(workflow, force_stop, access_token):
     """
     try:
         parameters = {"force_stop": force_stop}
-        (response, http_response) = current_rs_api_client.api.set_workflow_status(
-            workflow_id_or_name=workflow,
-            status="stop",
-            access_token=access_token,
-            parameters=parameters,
-        ).result()
         if http_response.status_code == 200:
             return response
         else:
