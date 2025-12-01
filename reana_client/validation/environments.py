@@ -488,7 +488,6 @@ class EnvironmentValidatorSnakemake(EnvironmentValidatorBase):
     def validate_environment(self):
         """Validate environments in REANA Snakemake workflow."""
         for step in self.workflow_steps:
-            image = step["environment"]
             if not image:
                 self.messages.append(
                     {
