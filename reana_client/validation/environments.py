@@ -377,21 +377,27 @@ class EnvironmentValidatorBase:
 
         :returns: A tuple with UID and GIDs.
         """
-        from reana_commons.utils import run_command
-
-        # Check if docker is installed.
-        run_command("docker version", display=False, return_output=True)
-        # Run ``id``` command inside the container.
-        uid_gid_output = run_command(
-            f'docker run -i -t --rm --entrypoint /bin/sh {self._get_full_image_name(image, tag)} -c "/usr/bin/id -u && /usr/bin/id -G"',
-            display=False,
-            return_output=True,
-        )
-        ids = uid_gid_output.splitlines()
-        uid, gids = (
-            int(ids[-2]),
-            [int(gid) for gid in ids[-1].split()],
-        )
+        full_image = self._get_full_image_name(image, tag or "latest")
+        # Get UID
+        uid_cmd = f'docker run --rm --entrypoint "" {full_image} id -u'
+        uid_output = run_command(uid_cmd, display=False, return_output=True)
+        try:
+            uid = int(uid_output.strip())
+        except (ValueError, AttributeError):
+            raise EnvironmentValidationError(
+                f"Could not determine UID for image {full_image}"
+            )
+    
+        # Get GIDs
+        gids_cmd = f'docker run --rm --entrypoint "" {full_image} id -G'
+        gids_output = run_command(gids_cmd, display=False, return_output=True)
+        try:
+            gids = [int(gid) for gid in gids_output.strip().split()]
+        except (ValueError, AttributeError):
+            raise EnvironmentValidationError(
+                f"Could not determine GIDs for image {full_image}"
+            )
+    
         return uid, gids
 
     def _get_full_image_name(self, image, tag=None):
