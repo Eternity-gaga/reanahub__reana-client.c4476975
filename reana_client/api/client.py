@@ -623,10 +623,6 @@ def upload_to_server(workflow, paths, access_token):
 
     # Check if multiple paths were given and iterate over them
     if type(paths) is list or type(paths) is tuple:
-        for path in paths:
-            upload_to_server(workflow, path, access_token)
-    # `paths` points to a single file or directory
-    else:
         path = paths
         if ".." in paths.split("/"):
             raise FileUploadError('Path cannot contain ".."')
@@ -676,6 +672,9 @@ def upload_to_server(workflow, paths, access_token):
                         "Something went wrong while uploading {}".format(fname)
                     )
                     raise e
+    else:
+        for path in paths:
+            upload_to_server(workflow, path, access_token)
 
 
 def get_workflow_parameters(workflow, access_token):
