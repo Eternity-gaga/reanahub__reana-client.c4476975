@@ -78,25 +78,37 @@ def get_file_dependencies_obj(cwl_obj, basedir):
 def upload_files(files, basedir, workflow_id, access_token):
     """Upload file or directory to REANA server."""
     from reana_client.api.client import upload_file
-
-    for cwl_file_object in files:
-        file_path = cwl_file_object.get("location")
-        abs_file_path = os.path.join(basedir, file_path)
-
-        if os.path.isdir(abs_file_path):
-            for root, dirs, files in os.walk(abs_file_path, topdown=False):
-                for next_path in files + dirs:
-                    location = os.path.join(root, next_path).replace(basedir + "/", "")
-                    upload_files(
-                        [{"location": location}],
-                        basedir,
-                        workflow_id,
-                        access_token,
-                    )
-        else:
-            with open(abs_file_path, "r") as f:
-                upload_file(workflow_id, f, file_path, access_token)
-                logging.error("File {} uploaded.".format(file_path))
+    import os
+    
+    for file_obj in files:
+        if file_obj.get("class") == "File":
+            file_path = file_obj.get("location", file_obj.get("path"))
+            full_path = os.path.join(basedir, file_path)
+            if os.path.exists(full_path):
+                upload_file(
+                    workflow_id,
+                    full_path,
+                    os.path.dirname(file_path),
+                    access_token
+                )
+            else:
+                logging.warning(f"File {full_path} does not exist, skipping upload")
+        elif file_obj.get("class") == "Directory":
+            dir_path = file_obj.get("location", file_obj.get("path"))
+            full_dir_path = os.path.join(basedir, dir_path)
+            if os.path.exists(full_dir_path):
+                for root, _, filenames in os.walk(full_dir_path):
+                    for filename in filenames:
+                        file_full_path = os.path.join(root, filename)
+                        relative_path = os.path.relpath(root, basedir)
+                        upload_file(
+                            workflow_id,
+                            file_full_path,
+                            relative_path,
+                            access_token
+                        )
+            else:
+                logging.warning(f"Directory {full_dir_path} does not exist, skipping upload")
 
 
 @click.command()
