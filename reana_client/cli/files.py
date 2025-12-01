@@ -42,7 +42,8 @@ FILES_BLACKLIST = (".git/", "/.git/")
 @click.pass_context
 def files_group(ctx):
     """Top level wrapper for files related interactions."""
-    logging.debug(ctx.info_name)
+    """TODO: Implement this function"""
+    pass
 
 
 @files_group.command("ls")
@@ -206,10 +207,7 @@ def download_files(
             file or a zip archive containing multiple files.
         """
         if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
+            pass
         else:
             click.echo(binary_file, nl=False)
 
