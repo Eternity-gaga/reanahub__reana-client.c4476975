@@ -1273,9 +1273,9 @@ def workflow_diff(
         for line in lines:
             line_color = None
             if line[0] == "@":
-                line_color = "cyan"
+                pass
             elif line[0] == "-":
-                line_color = "red"
+                pass
             elif line[0] == "+":
                 line_color = "green"
             click.secho(line, fg=line_color)
