@@ -364,20 +364,6 @@ def upload_files(  # noqa: C901
                 return [file for file in files if not paths_spec.match_file(file)]
 
             try:
-                with open(".gitignore") as f:
-                    gitignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
-                display_message(
-                    "Detected .gitignore file. Some files might get ignored.",
-                    msg_type="info",
-                )
-            except FileNotFoundError:
-                pass
-            else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
-
-            try:
                 with open(".reanaignore") as f:
                     reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
                 display_message(
@@ -554,20 +540,9 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
 def prune_files(
     ctx, workflow, access_token, include_inputs, include_outputs
 ):  # noqa: D301
-    """Prune workspace files.
-
-    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
-    in the input or output section of the workflow specification.
-
-    Examples:\n
-    \t $ reana-client prune -w myanalysis.42\n
-    \t $ reana-client prune -w myanalysis.42 --include-inputs
-    """
-    from reana_client.api.client import prune_workspace
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+    from reana_client.api.client import prune_workspace
 
     try:
         response = prune_workspace(
@@ -582,6 +557,17 @@ def prune_files(
             msg_type="error",
         )
         sys.exit(1)
+    """Prune workspace files.
+
+    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
+    in the input or output section of the workflow specification.
+
+    Examples:\n
+    \t $ reana-client prune -w myanalysis.42\n
+    \t $ reana-client prune -w myanalysis.42 --include-inputs
+    """
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("du")
