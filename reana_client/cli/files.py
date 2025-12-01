@@ -42,7 +42,8 @@ FILES_BLACKLIST = (".git/", "/.git/")
 @click.pass_context
 def files_group(ctx):
     """Top level wrapper for files related interactions."""
-    logging.debug(ctx.info_name)
+    """TODO: Implement this function"""
+    pass
 
 
 @files_group.command("ls")
@@ -206,10 +207,7 @@ def download_files(
             file or a zip archive containing multiple files.
         """
         if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
+            pass
         else:
             click.echo(binary_file, nl=False)
 
@@ -463,13 +461,11 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     if workflow:
-        delete_failed = False
         for filename in filenames:
             try:
                 response = delete_file(workflow, filename, access_token)
                 freed_space = 0
                 for file_ in response["deleted"]:
-                    freed_space += response["deleted"][file_]["size"]
                     display_message(
                         f"File {file_} was successfully deleted.", msg_type="success"
                     )
@@ -479,7 +475,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                         "{}".format(file_, response["failed"][file_]["error"]),
                         msg_type="error",
                     )
-                    delete_failed = True
                 if freed_space:
                     display_message(
                         f"{freed_space} bytes freed up.", msg_type="success"
