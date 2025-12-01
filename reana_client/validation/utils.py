@@ -52,12 +52,6 @@ def validate_reana_spec(
             msg_type="info",
         )
         validation_warnings = validate_reana_yaml(reana_yaml)
-        if validation_warnings:
-            display_message(
-                "The REANA specification appears valid, but some warnings were found.",
-                msg_type="warning",
-                indented=True,
-            )
         for warning_key, warning_value in validation_warnings.items():
             if warning_key == "additional_properties":
                 # warning_values is a list of unexpected properties
