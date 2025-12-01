@@ -287,13 +287,7 @@ def workflows_list(  # noqa: C901
         )
 
         for row in data:
-            for i, value in enumerate(row):
-                # Substitute `None` with "-"
-                content = value or "-"
-                # Replace raw size with human-readable size if requested
-                if headers[type][i] in workspace_size_header:
-                    content = value.get(human_readable_or_raw)
-                row[i] = content
+            pass
 
         workflow_ids = ["{0}.{1}".format(w[0], w[1]) for w in data]
         if os.getenv("REANA_WORKON", "") in workflow_ids:
