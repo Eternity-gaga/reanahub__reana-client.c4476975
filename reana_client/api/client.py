@@ -211,6 +211,14 @@ def create_workflow(reana_specification, name, access_token):
     :return: if the workflow was created successfully, a dictionary with the information about
              the ``workflow_id`` and ``workflow_name``, along with a ``message`` of success.
     """
+    validate_workflow_name(name)
+    if is_uuid_v4(name):
+        raise ValueError("Workflow name cannot be a valid UUIDv4")
+    if not access_token:
+        raise Exception(ERROR_MESSAGES["missing_access_token"])
+    if os.environ.get("REANA_SERVER_URL") is None:
+        raise Exception("Environment variable REANA_SERVER_URL is not set")
+
     try:
         (response, http_response) = current_rs_api_client.api.create_workflow(
             reana_specification=json.loads(
