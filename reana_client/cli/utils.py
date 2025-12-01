@@ -265,9 +265,12 @@ def display_formatted_output(
 
 def format_session_uri(reana_server_url, path, access_token):
     """Format interactive session URI."""
-    return "{reana_server_url}{path}?token={access_token}".format(
-        reana_server_url=reana_server_url, path=path, access_token=access_token
-    )
+    # Remove trailing slash from server URL if present
+    base_url = reana_server_url.rstrip('/')
+    # Remove leading slash from path if present
+    clean_path = path.lstrip('/')
+    # Combine URL components and add access token
+    return f"{base_url}/{clean_path}?token={access_token}"
 
 
 def get_formatted_progress(progress):
