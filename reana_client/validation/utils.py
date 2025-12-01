@@ -122,14 +122,22 @@ def _validate_server_capabilities(reana_yaml: Dict, access_token: str) -> None:
 
 def validate_input_parameters(live_parameters, original_parameters):
     """Return validated input parameters."""
-    parsed_input_parameters = dict(live_parameters)
-    for parameter in parsed_input_parameters.keys():
-        if parameter not in original_parameters:
-            display_message(
-                "Given parameter - {0}, is not in reana.yaml".format(parameter),
-                msg_type="error",
+    if not isinstance(live_parameters, dict) or not isinstance(original_parameters, dict):
+        raise REANAValidationError("Input parameters must be dictionaries")
+
+    for param_name, param_value in live_parameters.items():
+        if param_name not in original_parameters:
+            raise REANAValidationError(
+                f"Parameter '{param_name}' is not defined in the original parameters"
             )
-            del live_parameters[parameter]
+
+        original_value = original_parameters[param_name]
+        if not isinstance(param_value, type(original_value)):
+            raise REANAValidationError(
+                f"Parameter '{param_name}' has incorrect type. "
+                f"Expected {type(original_value)}, got {type(param_value)}"
+            )
+
     return live_parameters
 
 
