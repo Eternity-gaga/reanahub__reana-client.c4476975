@@ -1389,7 +1389,6 @@ def workflow_open_interactive_session(
             display_message(
                 "It could take several minutes to start the interactive session."
             )
-            reana_info = info(access_token)
             max_inactivity_days_entry = (
                 reana_info.get("maximum_interactive_session_inactivity_period") or {}
             )
