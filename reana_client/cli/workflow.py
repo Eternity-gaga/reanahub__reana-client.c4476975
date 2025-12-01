@@ -1196,8 +1196,6 @@ def workflow_delete(
     from reana_client.api.client import delete_workflow
     from reana_client.utils import get_api_url
 
-    should_delete_workspace = True
-
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
