@@ -385,7 +385,6 @@ def output_user_friendly_logs(workflow_logs, steps):
                 bold=True,
                 fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
             )
-            logs_output = logs_info["logs"]
             # extract already used fields
             del logs_info["logs"]
             del logs_info["job_name"]
