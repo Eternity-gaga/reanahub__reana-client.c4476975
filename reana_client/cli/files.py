@@ -364,20 +364,6 @@ def upload_files(  # noqa: C901
                 return [file for file in files if not paths_spec.match_file(file)]
 
             try:
-                with open(".gitignore") as f:
-                    gitignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
-                display_message(
-                    "Detected .gitignore file. Some files might get ignored.",
-                    msg_type="info",
-                )
-            except FileNotFoundError:
-                pass
-            else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
-
-            try:
                 with open(".reanaignore") as f:
                     reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
                 display_message(
@@ -551,34 +537,89 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     help="Delete also the output files of the workflow.",
 )
 @click.pass_context
-def prune_files(
-    ctx, workflow, access_token, include_inputs, include_outputs
-):  # noqa: D301
+def prune_files(ctx, workflow, access_token, include_inputs, include_outputs):
     """Prune workspace files.
 
     The ``prune`` command deletes all the intermediate files of a given workflow that are not present
     in the input or output section of the workflow specification.
 
-    Examples:\n
-    \t $ reana-client prune -w myanalysis.42\n
-    \t $ reana-client prune -w myanalysis.42 --include-inputs
+    Examples:
+
+    	 $ reana-client prune -w myanalysis.42
+
+    	 $ reana-client prune -w myanalysis.42 --include-inputs
     """
-    from reana_client.api.client import prune_workspace
+    from reana_client.api.client import (
+        get_workflow_specification,
+        list_files,
+        delete_file,
+    )
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
-        display_message(response["message"], msg_type="success")
+        # Get workflow specification to identify input/output files
+        reana_spec = get_workflow_specification(workflow, access_token)["specification"]
+        
+        # Collect files to preserve
+        preserve_files = set()
+        
+        if not include_inputs and reana_spec.get("inputs"):
+            if reana_spec["inputs"].get("files"):
+                preserve_files.update(reana_spec["inputs"]["files"])
+            if reana_spec["inputs"].get("directories"):
+                preserve_files.update(reana_spec["inputs"]["directories"])
+        
+        if not include_outputs and reana_spec.get("outputs"):
+            if reana_spec["outputs"].get("files"):
+                preserve_files.update(reana_spec["outputs"]["files"])
+            if reana_spec["outputs"].get("directories"):
+                preserve_files.update(reana_spec["outputs"]["directories"])
+        
+        # Get all files in workspace
+        all_files = [f["name"] for f in list_files(workflow, access_token)]
+        
+        # Determine files to delete (those not in preserve_files)
+        files_to_delete = [f for f in all_files if f not in preserve_files]
+        
+        # Delete the files
+        delete_failed = False
+        freed_space = 0
+        for filename in files_to_delete:
+            try:
+                response = delete_file(workflow, filename, access_token)
+                for file_ in response["deleted"]:
+                    freed_space += response["deleted"][file_]["size"]
+                    display_message(
+                        f"File {file_} was successfully deleted.", 
+                        msg_type="success"
+                    )
+                for file_ in response["failed"]:
+                    display_message(
+                        f"Failed to delete {file_}: {response['failed'][file_]['error']}",
+                        msg_type="error",
+                    )
+                    delete_failed = True
+            except Exception as e:
+                display_message(
+                    f"Error deleting {filename}: {str(e)}",
+                    msg_type="error",
+                )
+                delete_failed = True
+        
+        if freed_space:
+            display_message(f"{freed_space} bytes freed up.", msg_type="success")
+        
+        if delete_failed:
+            sys.exit(1)
+
     except Exception as e:
         logging.debug(traceback.format_exc())
         logging.debug(str(e))
         display_message(
-            "Workspace could not be pruned: \n{}".format(e),
+            f"Error pruning workspace: {str(e)}",
             msg_type="error",
         )
         sys.exit(1)
