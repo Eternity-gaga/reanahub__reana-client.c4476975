@@ -619,7 +619,6 @@ def workflow_disk_usage(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     search_filter = None
-    headers = ["size", "name"]
     if filters:
         _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
@@ -629,7 +628,6 @@ def workflow_disk_usage(
             if not response["disk_usage_info"]:
                 display_message("No files matching filter criteria.", msg_type="error")
                 sys.exit(1)
-            data = []
             for disk_usage_info in response["disk_usage_info"]:
                 if not disk_usage_info["name"].startswith(FILES_BLACKLIST):
                     data.append(
