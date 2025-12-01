@@ -426,13 +426,6 @@ def get_workflow_logs(workflow, access_token, steps=None, page=None, size=None):
              contains the requested logs.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.get_workflow_logs(
-            workflow_id_or_name=workflow,
-            steps=steps,
-            access_token=access_token,
-            page=page,
-            size=size,
-        ).result()
 
         if http_response.status_code == 200:
             return response
