@@ -146,8 +146,7 @@ def get_files(
                         )
                     )
                     urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
+                        ctx.obj.reana_server_url + file_path.format(
                             workflow_id_or_name=workflow, file_name=file_["name"]
                         )
                     )
@@ -199,12 +198,6 @@ def download_files(
     from reana_client.api.client import download_file, get_workflow_specification
 
     def display_files_content(binary_file: bytes, multiple_files_zipped: bool) -> None:
-        """Write file(s) content to the standard output.
-
-        :param binary_file: The file(s) to print to the standard output.
-        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
-            file or a zip archive containing multiple files.
-        """
         if multiple_files_zipped:
             with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
                 for entry in zip_file.infolist():
@@ -212,6 +205,12 @@ def download_files(
                         click.echo(zip_file.read(entry), nl=False)
         else:
             click.echo(binary_file, nl=False)
+        """Write file(s) content to the standard output.
+
+        :param binary_file: The file(s) to print to the standard output.
+        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
+            file or a zip archive containing multiple files.
+        """
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
@@ -219,9 +218,7 @@ def download_files(
 
     if not filenames:
         try:
-            reana_spec = get_workflow_specification(workflow, access_token)[
-                "specification"
-            ]
+            pass
         except Exception as e:
             logging.debug(str(e), exc_info=True)
             display_message(
@@ -231,8 +228,6 @@ def download_files(
             sys.exit(1)
 
         if reana_spec.get("outputs"):
-            filenames = []
-            filenames += reana_spec["outputs"].get("files") or []
             filenames += reana_spec["outputs"].get("directories") or []
 
     if workflow:
@@ -252,7 +247,6 @@ def download_files(
                 if output_directory == STD_OUTPUT_CHAR:
                     display_files_content(binary_file, multiple_files_zipped)
                 else:
-                    outputs_file_path = os.path.join(output_directory, file_name)
                     if not os.path.exists(os.path.dirname(outputs_file_path)):
                         os.makedirs(os.path.dirname(outputs_file_path))
 
@@ -277,7 +271,6 @@ def download_files(
                     "File {0} could not be downloaded: {1}".format(file_name, e),
                     msg_type="error",
                 )
-                download_failed = True
         if download_failed:
             sys.exit(1)
 
