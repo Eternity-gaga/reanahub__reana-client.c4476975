@@ -141,7 +141,6 @@ def secrets_list(access_token):  # noqa: D301
     Examples:\n
     \t $ reana-client secrets-list
     """
-    from reana_client.api.client import list_secrets
 
     try:
         secrets = list_secrets(access_token)
@@ -158,3 +157,4 @@ def secrets_list(access_token):  # noqa: D301
             msg_type="error",
         )
         sys.exit(1)
+    from reana_client.api.client import list_secrets
