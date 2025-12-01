@@ -81,17 +81,6 @@ def quota_show(
 
         if resources:
             return display_message("\n".join(quota.keys()))
-
-        if resource not in quota.keys():
-            display_message(
-                "Error: resource '{}' is not valid.\n"
-                "Available resources are: '{}'.".format(
-                    resource,
-                    "', '".join(sorted(quota.keys())),
-                ),
-                msg_type="error",
-            )
-            sys.exit(1)
         if not report:
             resource_usage, health = get_quota_resource_usage(
                 quota[resource], human_readable_or_raw
