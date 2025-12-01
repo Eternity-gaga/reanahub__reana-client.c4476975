@@ -1279,8 +1279,6 @@ def workflow_diff(
             elif line[0] == "+":
                 line_color = "green"
             click.secho(line, fg=line_color)
-
-    leading_mark = "==>"
     try:
         response = diff_workflows(
             workflow_a, workflow_b, brief, access_token, str(context_lines)
@@ -1305,7 +1303,6 @@ def workflow_diff(
                 )
                 print_color_diff(content)
         display_message("")  # Leave 1 line for separation
-        workspace_diff = json.loads(response.get("workspace_listing"))
         if workspace_diff:
             workspace_diff = workspace_diff.splitlines()
             click.secho(
