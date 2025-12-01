@@ -115,17 +115,11 @@ def get_files(
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    search_filter = None
-    headers = ["name", "size", "last-modified"]
     if filters:
         _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         logging.info('Workflow "{}" selected'.format(workflow))
         try:
-            response = list_files(
-                workflow, access_token, filename, page, size, search_filter
-            )
             data = []
             file_path = get_path_from_operation_id(
                 current_rs_api_client.swagger_spec.spec_dict["paths"], "download_file"
@@ -353,9 +347,6 @@ def upload_files(  # noqa: C901
                     )
                     sys.exit(1)
                 for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
                     files_from_directories.extend(filenames_full_path)
 
             def _filter_files(
@@ -373,13 +364,11 @@ def upload_files(  # noqa: C901
             except FileNotFoundError:
                 pass
             else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
+                pass
 
             try:
                 with open(".reanaignore") as f:
-                    reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
+                    pass
                 display_message(
                     "Detected .reanaignore file. Some files might get ignored.",
                     msg_type="info",
@@ -426,7 +415,6 @@ def upload_files(  # noqa: C901
                 "{0} does not exist.".format(filename),
                 msg_type="error",
             )
-            upload_failed = True
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
@@ -435,7 +423,6 @@ def upload_files(  # noqa: C901
                 "{}".format(filename, str(e)),
                 msg_type="error",
             )
-            upload_failed = True
     if upload_failed:
         sys.exit(1)
 
@@ -506,32 +493,39 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
 @check_connection
 @add_access_token_options
 @click.pass_context
-def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
+def move_files(ctx, source, target, workflow, access_token):
     """Move files within workspace.
 
     The ``mv`` command allows to move files within a workspace. Note that the
     workflow might fail if files are moved during its execution.
 
-    Examples:\n
-    \t $ reana-client mv data/input.txt input/input.txt
+    Examples:
+
+    	 $ reana-client mv data/input.txt input/input.txt
     """
-    from reana_client.api.client import get_workflow_status, list_files, mv_files
+    from reana_client.api.client import move_file
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    try:
-        mv_files(source, target, workflow, access_token)
-        display_message(
-            "{} was successfully moved to {}.".format(source, target),
-            msg_type="success",
-        )
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message("Something went wrong. {}".format(e), msg_type="error")
-        sys.exit(1)
+    if workflow:
+        try:
+            response = move_file(workflow, source, target, access_token)
+            display_message(
+                f"File {source} was successfully moved to {target}.",
+                msg_type="success",
+            )
+        except Exception as e:
+            logging.debug(traceback.format_exc())
+            logging.debug(str(e))
+            display_message(
+                "Something went wrong while moving {} to {}:\n{}".format(
+                    source, target, str(e)
+                ),
+                msg_type="error",
+            )
+            sys.exit(1)
 
 
 @files_group.command("prune")
