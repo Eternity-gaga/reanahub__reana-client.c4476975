@@ -122,50 +122,6 @@ def get_files(
         _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         logging.info('Workflow "{}" selected'.format(workflow))
-        try:
-            response = list_files(
-                workflow, access_token, filename, page, size, search_filter
-            )
-            data = []
-            file_path = get_path_from_operation_id(
-                current_rs_api_client.swagger_spec.spec_dict["paths"], "download_file"
-            )
-            urls = []
-            for file_ in response:
-                if not file_["name"].startswith(FILES_BLACKLIST):
-                    data.append(
-                        list(
-                            map(
-                                str,
-                                [
-                                    file_["name"],
-                                    file_["size"][human_readable_or_raw],
-                                    file_["last-modified"],
-                                ],
-                            )
-                        )
-                    )
-                    urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
-                            workflow_id_or_name=workflow, file_name=file_["name"]
-                        )
-                    )
-            if output_format == URL:
-                display_message("\n".join(urls))
-            else:
-                display_formatted_output(data, headers, _format, output_format)
-
-        except Exception as e:
-            logging.debug(traceback.format_exc())
-            logging.debug(str(e))
-
-            display_message(
-                "Something went wrong while retrieving file list"
-                " for workflow {0}:\n{1}".format(workflow, str(e)),
-                msg_type="error",
-            )
-            sys.exit(1)
 
 
 @files_group.command("download")
@@ -353,9 +309,6 @@ def upload_files(  # noqa: C901
                     )
                     sys.exit(1)
                 for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
                     files_from_directories.extend(filenames_full_path)
 
             def _filter_files(
@@ -373,13 +326,11 @@ def upload_files(  # noqa: C901
             except FileNotFoundError:
                 pass
             else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
+                pass
 
             try:
                 with open(".reanaignore") as f:
-                    reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
+                    pass
                 display_message(
                     "Detected .reanaignore file. Some files might get ignored.",
                     msg_type="info",
@@ -426,7 +377,6 @@ def upload_files(  # noqa: C901
                 "{0} does not exist.".format(filename),
                 msg_type="error",
             )
-            upload_failed = True
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
@@ -435,7 +385,6 @@ def upload_files(  # noqa: C901
                 "{}".format(filename, str(e)),
                 msg_type="error",
             )
-            upload_failed = True
     if upload_failed:
         sys.exit(1)
 
@@ -570,9 +519,6 @@ def prune_files(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
         display_message(response["message"], msg_type="success")
     except Exception as e:
         logging.debug(traceback.format_exc())
