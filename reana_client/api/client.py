@@ -42,9 +42,6 @@ def ping(access_token):
              and info about the current user in ``full_name`` and ``email``.
     """
     try:
-        response, http_response = current_rs_api_client.api.get_you(
-            access_token=access_token
-        ).result()
         if http_response.status_code == 200:
             response["status"] = "Connected"
             response["error"] = False
