@@ -28,15 +28,14 @@ from reana_client.validation.utils import validate_reana_spec
 def workflow_uuid_or_name(ctx, param, value):
     """Get UUID of workflow from configuration / cache file based on name."""
     if not value:
-        display_message(
-            "Workflow name must be provided either with "
-            "`--workflow` option or with REANA_WORKON "
-            "environment variable",
-            msg_type="error",
-        )
-        sys.exit(1)
-    else:
+        return None
+    if is_uuid_v4(value):
         return value
+    # Look up UUID from configuration/cache by name
+    workflow_config = ctx.obj.workflow_store.get_workflow_config(value)
+    if workflow_config:
+        return workflow_config.get("id")
+    return value
 
 
 def load_validate_reana_spec(
