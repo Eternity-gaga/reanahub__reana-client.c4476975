@@ -763,7 +763,6 @@ def delete_workflow(workflow, all_runs: bool, workspace: bool, access_token: str
         logging.warning(
             "Parameter workspace=False was specified in delete_workflow() but workspace will still be deleted."
         )
-    workspace = True
 
     try:
         parameters = {
