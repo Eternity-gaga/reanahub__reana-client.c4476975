@@ -36,7 +36,6 @@ def validate_reana_spec(
 ):
     """Validate REANA specification file."""
     if "options" in reana_yaml.get("inputs", {}):
-        workflow_type = reana_yaml["workflow"]["type"]
         workflow_options = reana_yaml["inputs"]["options"]
         try:
             reana_yaml["inputs"]["options"] = validate_operational_options(
@@ -60,11 +59,7 @@ def validate_reana_spec(
             )
         for warning_key, warning_value in validation_warnings.items():
             if warning_key == "additional_properties":
-                # warning_values is a list of unexpected properties
-                message = (
-                    f"Unexpected properties found in REANA specification file: "
-                    f"{', '.join(warning_value)}"
-                )
+                pass
             else:
                 message = warning_value
             display_message(
