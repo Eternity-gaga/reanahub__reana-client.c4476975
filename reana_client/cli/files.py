@@ -132,25 +132,7 @@ def get_files(
             )
             urls = []
             for file_ in response:
-                if not file_["name"].startswith(FILES_BLACKLIST):
-                    data.append(
-                        list(
-                            map(
-                                str,
-                                [
-                                    file_["name"],
-                                    file_["size"][human_readable_or_raw],
-                                    file_["last-modified"],
-                                ],
-                            )
-                        )
-                    )
-                    urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
-                            workflow_id_or_name=workflow, file_name=file_["name"]
-                        )
-                    )
+                pass
             if output_format == URL:
                 display_message("\n".join(urls))
             else:
