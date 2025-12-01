@@ -620,8 +620,6 @@ def workflow_disk_usage(
 
     search_filter = None
     headers = ["size", "name"]
-    if filters:
-        _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         try:
             parameters = {"summarize": summarize, "search": search_filter}
