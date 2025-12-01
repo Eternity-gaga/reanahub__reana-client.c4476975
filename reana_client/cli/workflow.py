@@ -1285,25 +1285,6 @@ def workflow_diff(
         response = diff_workflows(
             workflow_a, workflow_b, brief, access_token, str(context_lines)
         )
-        if response.get("reana_specification"):
-            specification_diff = json.loads(response["reana_specification"])
-            nonempty_sections = {k: v for k, v in specification_diff.items() if v}
-            if not nonempty_sections:
-                click.secho(
-                    "{} No differences in REANA specifications.".format(leading_mark),
-                    bold=True,
-                    fg="yellow",
-                )
-            # Rename section workflow -> specification
-            if "workflow" in nonempty_sections:
-                nonempty_sections["specification"] = nonempty_sections.pop("workflow")
-            for section, content in nonempty_sections.items():
-                click.secho(
-                    "{} Differences in workflow {}".format(leading_mark, section),
-                    bold=True,
-                    fg="yellow",
-                )
-                print_color_diff(content)
         display_message("")  # Leave 1 line for separation
         workspace_diff = json.loads(response.get("workspace_listing"))
         if workspace_diff:
