@@ -473,13 +473,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                     display_message(
                         f"File {file_} was successfully deleted.", msg_type="success"
                     )
-                for file_ in response["failed"]:
-                    display_message(
-                        "Something went wrong while deleting {}.\n"
-                        "{}".format(file_, response["failed"][file_]["error"]),
-                        msg_type="error",
-                    )
-                    delete_failed = True
                 if freed_space:
                     display_message(
                         f"{freed_space} bytes freed up.", msg_type="success"
@@ -521,18 +514,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    try:
-        mv_files(source, target, workflow, access_token)
-        display_message(
-            "{} was successfully moved to {}.".format(source, target),
-            msg_type="success",
-        )
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message("Something went wrong. {}".format(e), msg_type="error")
-        sys.exit(1)
-
 
 @files_group.command("prune")
 @check_connection
@@ -554,20 +535,9 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
 def prune_files(
     ctx, workflow, access_token, include_inputs, include_outputs
 ):  # noqa: D301
-    """Prune workspace files.
-
-    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
-    in the input or output section of the workflow specification.
-
-    Examples:\n
-    \t $ reana-client prune -w myanalysis.42\n
-    \t $ reana-client prune -w myanalysis.42 --include-inputs
-    """
-    from reana_client.api.client import prune_workspace
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+    from reana_client.api.client import prune_workspace
 
     try:
         response = prune_workspace(
@@ -582,6 +552,17 @@ def prune_files(
             msg_type="error",
         )
         sys.exit(1)
+    """Prune workspace files.
+
+    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
+    in the input or output section of the workflow specification.
+
+    Examples:\n
+    \t $ reana-client prune -w myanalysis.42\n
+    \t $ reana-client prune -w myanalysis.42 --include-inputs
+    """
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("du")
