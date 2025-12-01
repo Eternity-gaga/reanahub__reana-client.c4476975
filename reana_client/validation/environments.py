@@ -183,41 +183,31 @@ class EnvironmentValidatorBase:
 
     def _validate_image_tag(self, image):
         """Validate if image tag is valid."""
-        image_name, image_tag = "", ""
-        message = {
-            "type": "success",
-            "message": "Environment image {} has the correct format.".format(image),
-        }
-        if " " in image:
-            raise EnvironmentValidationError(
-                f"Environment image '{image}' contains illegal characters."
-            )
+        # Split image into name and tag parts
         if ":" in image:
-            environment = image.split(":", 1)
-            image_name, image_tag = environment[0], environment[-1]
-            if ":" in image_tag:
-                raise EnvironmentValidationError(
-                    "Environment image {} has invalid tag '{}'".format(
-                        image_name, image_tag
-                    )
+            image_name, image_tag = image.rsplit(":", 1)
+            # Check for suspected tags
+            if any(
+                suspected_tag in image_tag.lower()
+                for suspected_tag in ENVIRONMENT_IMAGE_SUSPECTED_TAGS_VALIDATOR
+            ):
+                self.messages.append(
+                    {
+                        "type": "warning",
+                        "message": f'Environment image tag "{image_tag}" contains a suspected version pattern. '
+                        "Consider using exact version tags for reproducibility.",
+                    }
                 )
-            elif image_tag in ENVIRONMENT_IMAGE_SUSPECTED_TAGS_VALIDATOR:
-                message = {
-                    "type": "warning",
-                    "message": "Using '{}' tag is not recommended in {} environment image.".format(
-                        image_tag, image_name
-                    ),
-                }
         else:
-            message = {
-                "type": "warning",
-                "message": "Environment image {} does not have an explicit tag.".format(
-                    image
-                ),
-            }
             image_name = image
-
-        self.messages.append(message)
+            image_tag = None
+            self.messages.append(
+                {
+                    "type": "warning",
+                    "message": f'Environment image "{image}" does not specify a tag. '
+                    "Using 'latest' tag which may cause reproducibility issues.",
+                }
+            )
         return image_name, image_tag
 
     def _image_exists_locally(self, image, tag):
