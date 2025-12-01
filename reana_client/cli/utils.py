@@ -217,20 +217,57 @@ def parse_filter_parameters(filters, filter_names) -> Tuple[List[str], str]:
 
 def format_data(parsed_filters, headers, tablib_data):
     """Return filtered data."""
-    parsed_filters = [i for i in parsed_filters if i["column_name"] in headers]
-    column_headers = [i["column_name"] for i in parsed_filters] or None
-    tablib_data = tablib_data.subset(rows=None, cols=column_headers)
-    tablib_data = json.loads(tablib_data.export("json")) if tablib_data else []
-    filtered_data = list(tablib_data)
-    for item in filtered_data:
-        for filter_ in parsed_filters:
-            if (
-                filter_["column_value"] is not None
-                and filter_["column_value"] != item[filter_["column_name"]]
-            ):
-                tablib_data.remove(item)
+    filtered_data = []
+    filtered_headers = []
+    
+    # Convert tablib data to list of dicts
+    data_as_dicts = [dict(zip(headers, row)) for row in tablib_data]
+    
+    # Process filters to determine which columns to include
+    columns_to_include = set()
+    value_filters = []
+    
+    for filter_item in parsed_filters:
+        if filter_item['column_value'] is None:
+            # Just column name - include this column
+            columns_to_include.add(filter_item['column_name'])
+        else:
+            # Column name with value - add to value filters
+            value_filters.append(filter_item)
+    
+    # If no specific columns requested, include all
+    if not columns_to_include:
+        columns_to_include = set(headers)
+    
+    # Apply value filters
+    filtered_rows = []
+    for row in data_as_dicts:
+        match = True
+        for filter_item in value_filters:
+            column_name = filter_item['column_name']
+            column_value = filter_item['column_value']
+            if column_name in row and str(row[column_name]) != column_value:
+                match = False
                 break
-    return tablib_data, column_headers or []
+        if match:
+            filtered_rows.append(row)
+    
+    # If no value filters, use all rows
+    if not value_filters:
+        filtered_rows = data_as_dicts
+    
+    # Filter columns and prepare output
+    for row in filtered_rows:
+        filtered_row = {}
+        for col in columns_to_include:
+            if col in row:
+                filtered_row[col] = row[col]
+        filtered_data.append(filtered_row)
+    
+    # Get filtered headers in original order
+    filtered_headers = [h for h in headers if h in columns_to_include]
+    
+    return filtered_data, filtered_headers
 
 
 def display_formatted_output(
