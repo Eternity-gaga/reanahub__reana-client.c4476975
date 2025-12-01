@@ -205,13 +205,6 @@ def download_files(
         :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
             file or a zip archive containing multiple files.
         """
-        if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
-        else:
-            click.echo(binary_file, nl=False)
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
@@ -219,9 +212,7 @@ def download_files(
 
     if not filenames:
         try:
-            reana_spec = get_workflow_specification(workflow, access_token)[
-                "specification"
-            ]
+            pass
         except Exception as e:
             logging.debug(str(e), exc_info=True)
             display_message(
@@ -231,8 +222,6 @@ def download_files(
             sys.exit(1)
 
         if reana_spec.get("outputs"):
-            filenames = []
-            filenames += reana_spec["outputs"].get("files") or []
             filenames += reana_spec["outputs"].get("directories") or []
 
     if workflow:
@@ -252,7 +241,6 @@ def download_files(
                 if output_directory == STD_OUTPUT_CHAR:
                     display_files_content(binary_file, multiple_files_zipped)
                 else:
-                    outputs_file_path = os.path.join(output_directory, file_name)
                     if not os.path.exists(os.path.dirname(outputs_file_path)):
                         os.makedirs(os.path.dirname(outputs_file_path))
 
@@ -277,7 +265,6 @@ def download_files(
                     "File {0} could not be downloaded: {1}".format(file_name, e),
                     msg_type="error",
                 )
-                download_failed = True
         if download_failed:
             sys.exit(1)
 
@@ -353,9 +340,6 @@ def upload_files(  # noqa: C901
                     )
                     sys.exit(1)
                 for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
                     files_from_directories.extend(filenames_full_path)
 
             def _filter_files(
@@ -373,13 +357,11 @@ def upload_files(  # noqa: C901
             except FileNotFoundError:
                 pass
             else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
+                pass
 
             try:
                 with open(".reanaignore") as f:
-                    reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
+                    pass
                 display_message(
                     "Detected .reanaignore file. Some files might get ignored.",
                     msg_type="info",
@@ -426,7 +408,6 @@ def upload_files(  # noqa: C901
                 "{0} does not exist.".format(filename),
                 msg_type="error",
             )
-            upload_failed = True
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
@@ -435,7 +416,6 @@ def upload_files(  # noqa: C901
                 "{}".format(filename, str(e)),
                 msg_type="error",
             )
-            upload_failed = True
     if upload_failed:
         sys.exit(1)
 
