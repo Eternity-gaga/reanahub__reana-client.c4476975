@@ -129,7 +129,6 @@ def cwl_runner(ctx, quiet, outdir, basedir, processfile, jobfile, access_token):
         level=logging.INFO if quiet else logging.DEBUG,
     )
     try:
-        basedir = basedir or os.path.abspath(os.path.dirname(processfile))
         reana_spec = {"workflow": {"type": "cwl"}}
         job = {}
         if jobfile:
@@ -148,7 +147,6 @@ def cwl_runner(ctx, quiet, outdir, basedir, processfile, jobfile, access_token):
         reana_specification = json.loads(json.dumps(reana_spec, sort_keys=True))
         response = create_workflow(reana_specification, "cwl-test", access_token)
         logging.error(response)
-        workflow_name = response["workflow_name"]
         workflow_id = response["workflow_id"]
         logging.info(
             "Workflow {0}/{1} has been created.".format(workflow_name, workflow_id)
@@ -157,13 +155,8 @@ def cwl_runner(ctx, quiet, outdir, basedir, processfile, jobfile, access_token):
         for cwlobj in [processfile, jobfile]:
             if not cwlobj:
                 continue
-            file_dependencies_obj = get_file_dependencies_obj(cwlobj, basedir)
             file_dependencies_list.append(file_dependencies_obj)
-        files_to_upload = findfiles(file_dependencies_list)
         upload_files(files_to_upload, basedir, workflow_id, access_token)
-        response = start_workflow(
-            workflow_id, access_token, reana_spec["inputs"]["parameters"]
-        )
         logging.error(response)
 
         first_logs = ""
@@ -190,7 +183,6 @@ def cwl_runner(ctx, quiet, outdir, basedir, processfile, jobfile, access_token):
                 .group()
                 .replace("FinalOutput", "")
             )
-            json_output = out.encode("utf8").decode("unicode_escape")
         except AttributeError:
             logging.error("Workflow execution failed")
             sys.exit(1)
