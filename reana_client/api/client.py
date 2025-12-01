@@ -1106,8 +1106,6 @@ def delete_secrets(secrets, access_token):
 
     except HTTPError as e:
         if e.response.status_code == 404:
-            raise REANASecretDoesNotExist(e.response.json())
-        else:
             logging.debug(
                 "Secrets could not be deleted: "
                 "\nStatus: {}\nReason: {}\n"
@@ -1117,6 +1115,8 @@ def delete_secrets(secrets, access_token):
                     e.response.json()["message"],
                 )
             )
+        else:
+            raise REANASecretDoesNotExist(e.response.json())
         raise Exception(e.response.json()["message"])
     except Exception as e:
         raise e
