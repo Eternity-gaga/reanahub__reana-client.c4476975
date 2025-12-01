@@ -46,27 +46,41 @@ def ping(access_token):
             access_token=access_token
         ).result()
         if http_response.status_code == 200:
-            response["status"] = "Connected"
-            response["error"] = False
-            return response
+            return {
+                "status": "Connected",
+                "error": False,
+                "full_name": response.get("full_name"),
+                "email": response.get("email")
+            }
         else:
-            raise Exception(
-                "Expected status code 200 but replied with "
-                "{status_code}".format(status_code=http_response.status_code)
-            )
-
+            return {
+                "status": f"Server responded with status code {http_response.status_code}",
+                "error": True,
+                "full_name": None,
+                "email": None
+            }
     except HTTPError as e:
         logging.debug(
-            "REANA server health check failed: "
-            "\nStatus: {}\nReason: {}".format(e.response.status_code, e.response.reason)
+            "Connection failed: "
+            "\nStatus: {}\nReason: {}\n"
+            "Message: {}".format(
+                e.response.status_code, e.response.reason, e.response.json()["message"]
+            )
         )
-        if e.response.status_code == 404:
-            return {"status": "ERROR: INVALID SERVER", "error": True}
-        if e.response.status_code == 403:
-            return {"status": "ERROR: INVALID ACCESS TOKEN", "error": True}
-        raise Exception(e.response)
-    except Exception:
-        return {"status": "ERROR: INVALID SERVER", "error": True}
+        return {
+            "status": e.response.json().get("message", "Unknown error"),
+            "error": True,
+            "full_name": None,
+            "email": None
+        }
+    except Exception as e:
+        logging.debug("Connection failed: {}".format(str(e)))
+        return {
+            "status": str(e),
+            "error": True,
+            "full_name": None,
+            "email": None
+        }
 
 
 def get_user_quota(access_token):
