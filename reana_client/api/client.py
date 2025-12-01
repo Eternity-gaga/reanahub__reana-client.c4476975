@@ -1242,13 +1242,15 @@ def prune_workspace(workflow, include_inputs, include_outputs, access_token):
              a ``message`` key with the result of the operation.
     """
     try:
+        parameters = {
+            "include_inputs": include_inputs,
+            "include_outputs": include_outputs,
+        }
         (response, http_response) = current_rs_api_client.api.prune_workspace(
             workflow_id_or_name=workflow,
-            include_inputs=include_inputs,
-            include_outputs=include_outputs,
             access_token=access_token,
+            parameters=parameters,
         ).result()
-
         if http_response.status_code == 200:
             return response
         else:
@@ -1266,3 +1268,5 @@ def prune_workspace(workflow, include_inputs, include_outputs, access_token):
             )
         )
         raise Exception(e.response.json()["message"])
+    except Exception as e:
+        raise e
