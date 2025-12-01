@@ -214,16 +214,20 @@ def replace_location_in_cwl_spec(spec):
     Recursively replace absolute paths with relative in a normalized (packed)
     workflow.
     """
-    if spec.get("$graph"):
-        result = spec.copy()
-        result["$graph"] = []
-        for tool in spec["$graph"]:
-            result["$graph"].append(replace_location_in_cwl_tool(tool))
-        return result
-    elif spec.get("inputs"):
-        return replace_location_in_cwl_tool(spec)
-    else:
-        return spec
+    if isinstance(spec, dict):
+        if spec.get("class") in ("File", "Directory"):
+            for loc_field in ["location", "path"]:
+                if loc_field in spec:
+                    spec[loc_field] = spec[loc_field].split("/")[-1]
+            if "secondaryFiles" in spec:
+                replace_location_in_cwl_spec(spec["secondaryFiles"])
+        else:
+            for key, value in spec.items():
+                replace_location_in_cwl_spec(value)
+    elif isinstance(spec, list):
+        for item in spec:
+            replace_location_in_cwl_spec(item)
+    return spec
 
 
 def replace_location_in_cwl_tool(spec):
