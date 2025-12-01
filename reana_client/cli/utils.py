@@ -389,14 +389,6 @@ def output_user_friendly_logs(workflow_logs, steps):
             # extract already used fields
             del logs_info["logs"]
             del logs_info["job_name"]
-
-            for key, value in logs_info.items():
-                if value:
-                    title = click.style(
-                        f"{leading_mark} {key_to_description_mapping[key]}:",
-                        fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-                    )
-                    click.echo(f"{title} {value}")
             # show actual log content
             if logs_output:
                 click.secho(
