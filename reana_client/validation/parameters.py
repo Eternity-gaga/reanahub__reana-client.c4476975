@@ -53,7 +53,7 @@ def _display_reana_params_warnings(validator) -> None:
     )
 
 
-def _display_workflow_params_warnings(validator) -> None:
+def _display_workflow_params_warnings(validator) ->None:
     """Display REANA workflow parameter and command validation warnings."""
     _display_messages_type(
         info_msg="Verifying workflow parameters and commands... ",
