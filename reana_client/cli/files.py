@@ -146,15 +146,14 @@ def get_files(
                         )
                     )
                     urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
+                        ctx.obj.reana_server_url + file_path.format(
                             workflow_id_or_name=workflow, file_name=file_["name"]
                         )
                     )
             if output_format == URL:
-                display_message("\n".join(urls))
-            else:
                 display_formatted_output(data, headers, _format, output_format)
+            else:
+                display_message("\n".join(urls))
 
         except Exception as e:
             logging.debug(traceback.format_exc())
