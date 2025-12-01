@@ -1056,32 +1056,6 @@ def add_secrets(secrets, overwrite, access_token):
 
     :return: a dictionary containing the ``message`` key with a success message.
     """
-    try:
-        (response, http_response) = current_rs_api_client.api.add_secrets(
-            secrets=secrets, access_token=access_token, overwrite=overwrite
-        ).result()
-        if http_response.status_code == 201:
-            return response
-        else:
-            raise Exception(
-                "Expected status code 201 but replied with "
-                "{status_code}".format(status_code=http_response.status_code)
-            )
-
-    except HTTPError as e:
-        logging.debug(
-            "Secrets could not be added: "
-            "\nStatus: {}\nReason: {}\n"
-            "Message: {}".format(
-                e.response.status_code, e.response.reason, e.response.json()["message"]
-            )
-        )
-        if e.status_code == 409:
-            raise REANASecretAlreadyExists()
-        else:
-            raise Exception(e.response.json()["message"])
-    except Exception as e:
-        raise e
 
 
 def delete_secrets(secrets, access_token):
