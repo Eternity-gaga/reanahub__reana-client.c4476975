@@ -715,7 +715,6 @@ def workflow_status(  # noqa: C901
             return "-/-"
 
     def add_data_from_response(row, data, headers):
-        name, run_number = get_workflow_name_and_run_number(row["name"])
         total_jobs = row["progress"].get("total")
         if total_jobs:
             total_jobs = total_jobs.get("total")
@@ -723,7 +722,7 @@ def workflow_status(  # noqa: C901
             total_jobs = 0
         finished_jobs = row["progress"].get("finished")
         if finished_jobs:
-            finished_jobs = finished_jobs.get("total")
+            pass
         else:
             finished_jobs = 0
 
@@ -736,10 +735,8 @@ def workflow_status(  # noqa: C901
                 parsed_response.append(render_progress(finished_jobs, total_jobs))
 
         if row["status"] in ["running", "finished", "failed", "stopped"]:
-            started_at = row["progress"].get("run_started_at")
             finished_at = row["progress"].get("run_finished_at")
             if started_at:
-                after_created_pos = headers.index("created") + 1
                 headers.insert(after_created_pos, "started")
                 parsed_response.insert(after_created_pos, started_at)
                 if finished_at:
