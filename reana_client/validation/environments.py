@@ -465,21 +465,40 @@ class EnvironmentValidatorCWL(EnvironmentValidatorBase):
 
     def validate_environment(self):
         """Validate environments in REANA CWL workflow."""
+        if isinstance(self.workflow_steps, dict):
+            # Single workflow case
+            self._validate_cwl_workflow(self.workflow_steps)
+        elif isinstance(self.workflow_steps, list):
+            # $graph case - multiple workflows
+            for workflow in self.workflow_steps:
+                self._validate_cwl_workflow(workflow)
 
-        def _validate_workflow_environment(workflow_steps):
-            """Validate environments in REANA CWL workflow steps."""
-            requirements = workflow_steps.get("requirements", [])
-            images = list(filter(lambda req: "dockerPull" in req, requirements))
+    def _validate_cwl_workflow(self, workflow):
+        """Validate a single CWL workflow."""
+        if "steps" not in workflow:
+            return
+            
+        for step in workflow["steps"]:
+            if isinstance(step, dict) and "run" in step:
+                process = step["run"]
+                if isinstance(process, str):
+                    # Process is a reference, can't validate here
+                    continue
+                if isinstance(process, dict) and "class" in process:
+                    if process["class"] == "CommandLineTool":
+                        self._validate_command_line_tool(process)
 
-            for image in images:
-                self._validate_environment_image(image["dockerPull"])
-
-        workflow = self.workflow_steps
-        if isinstance(workflow, dict):
-            _validate_workflow_environment(workflow)
-        elif isinstance(workflow, list):
-            for wf in workflow:
-                _validate_workflow_environment(wf)
+    def _validate_command_line_tool(self, tool):
+        """Validate a CommandLineTool's container requirements."""
+        requirements = tool.get("requirements", [])
+        hints = tool.get("hints", [])
+        
+        # Check both requirements and hints for container
+        for container_spec in requirements + hints:
+            if isinstance(container_spec, dict) and container_spec.get("class") == "DockerRequirement":
+                docker_pull = container_spec.get("dockerPull")
+                if docker_pull:
+                    self._validate_environment_image(docker_pull)
 
 
 class EnvironmentValidatorSnakemake(EnvironmentValidatorBase):
