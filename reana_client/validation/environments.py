@@ -223,9 +223,6 @@ class EnvironmentValidatorBase:
     def _image_exists_locally(self, image, tag):
         """Verify if image exists locally."""
         full_image = self._get_full_image_name(image, tag or "latest")
-        image_id = run_command(
-            f'docker images -q "{full_image}"', display=False, return_output=True
-        )
         if image_id:
             self.messages.append(
                 {
