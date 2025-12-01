@@ -58,15 +58,11 @@ add_access_token_options_not_required = functools.partial(
 
 def human_readable_or_raw_option(func):
     """Add human readable option to click commands."""
-
     @click.option(
-        "-h",
         "--human-readable",
-        "human_readable_or_raw",
         is_flag=True,
         default=False,
-        callback=lambda ctx, param, value: "human_readable" if value else "raw",
-        help="Show disk size in human readable format.",
+        help="Display output in human readable format.",
     )
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
