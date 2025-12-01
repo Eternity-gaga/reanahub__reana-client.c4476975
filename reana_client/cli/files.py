@@ -206,10 +206,7 @@ def download_files(
             file or a zip archive containing multiple files.
         """
         if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
+            pass
         else:
             click.echo(binary_file, nl=False)
 
@@ -314,87 +311,6 @@ def upload_files(  # noqa: C901
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    if not filenames:
-        try:
-            reana_spec = get_workflow_specification(workflow, access_token)[
-                "specification"
-            ]
-        except Exception as e:
-            logging.debug(str(e), exc_info=True)
-            display_message(
-                "Workflow {} could not be retrieved: {}".format(workflow, e),
-                msg_type="error",
-            )
-            sys.exit(1)
-
-        if reana_spec.get("inputs"):
-            filenames = []
-
-            # collect all files in input.files
-            for f in reana_spec["inputs"].get("files") or []:
-                # check for directories in files
-                if os.path.isdir(f):
-                    display_message(
-                        f"Found directory in `inputs.files`: {f}",
-                        msg_type="error",
-                    )
-                    sys.exit(1)
-                filenames.append(os.path.join(os.getcwd(), f))
-
-            # collect all files in input.directories
-            files_from_directories = []
-            directories = reana_spec["inputs"].get("directories") or []
-            for directory_path in directories:
-                # check for files in directories
-                if os.path.isfile(directory_path):
-                    display_message(
-                        f"Found file in `inputs.directories`: {directory_path}",
-                        msg_type="error",
-                    )
-                    sys.exit(1)
-                for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
-                    files_from_directories.extend(filenames_full_path)
-
-            def _filter_files(
-                files: List[str], paths_spec: pathspec.PathSpec
-            ) -> List[str]:
-                return [file for file in files if not paths_spec.match_file(file)]
-
-            try:
-                with open(".gitignore") as f:
-                    gitignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
-                display_message(
-                    "Detected .gitignore file. Some files might get ignored.",
-                    msg_type="info",
-                )
-            except FileNotFoundError:
-                pass
-            else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
-
-            try:
-                with open(".reanaignore") as f:
-                    reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
-                display_message(
-                    "Detected .reanaignore file. Some files might get ignored.",
-                    msg_type="info",
-                )
-            except FileNotFoundError:
-                pass
-            else:
-                files_from_directories = _filter_files(
-                    files_from_directories, reanaignore_spec
-                )
-
-            filenames += [
-                os.path.join(os.getcwd(), file) for file in files_from_directories
-            ]
-
     # collect and filter out all the unique filepaths
     filepaths = set()
     for filepath in filenames:
@@ -436,8 +352,6 @@ def upload_files(  # noqa: C901
                 msg_type="error",
             )
             upload_failed = True
-    if upload_failed:
-        sys.exit(1)
 
 
 @files_group.command("rm")
@@ -568,20 +482,6 @@ def prune_files(
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
-        display_message(response["message"], msg_type="success")
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message(
-            "Workspace could not be pruned: \n{}".format(e),
-            msg_type="error",
-        )
-        sys.exit(1)
 
 
 @files_group.command("du")
