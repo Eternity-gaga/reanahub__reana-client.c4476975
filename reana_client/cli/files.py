@@ -199,12 +199,6 @@ def download_files(
     from reana_client.api.client import download_file, get_workflow_specification
 
     def display_files_content(binary_file: bytes, multiple_files_zipped: bool) -> None:
-        """Write file(s) content to the standard output.
-
-        :param binary_file: The file(s) to print to the standard output.
-        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
-            file or a zip archive containing multiple files.
-        """
         if multiple_files_zipped:
             with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
                 for entry in zip_file.infolist():
@@ -212,6 +206,12 @@ def download_files(
                         click.echo(zip_file.read(entry), nl=False)
         else:
             click.echo(binary_file, nl=False)
+        """Write file(s) content to the standard output.
+
+        :param binary_file: The file(s) to print to the standard output.
+        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
+            file or a zip archive containing multiple files.
+        """
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
@@ -570,9 +570,6 @@ def prune_files(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
         display_message(response["message"], msg_type="success")
     except Exception as e:
         logging.debug(traceback.format_exc())
