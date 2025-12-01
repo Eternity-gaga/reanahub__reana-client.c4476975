@@ -271,11 +271,11 @@ def workflows_list(  # noqa: C901
 
         # Sort by given column, making sure that `None` is at the bottom of the list.
         def get_sort_key(x, column_id):
-            if sort_columm_name == "run_number":
-                return list(map(int, x[column_id].split(".")))
-            elif sort_columm_name in workspace_size_header:
-                return x[column_id]["raw"]
-            return x[column_id] is not None, x[column_id]
+            """TODO: Implement this function"""
+            value = x[column_id]
+            if value in (None, "-"):
+                return (True, "")
+            return (False, value)
 
         sort_column_id = 2
         if sort_columm_name.lower() in headers[type]:
