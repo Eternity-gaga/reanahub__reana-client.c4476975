@@ -101,18 +101,9 @@ def get_user_quota(access_token):
         raise e
 
 
-def get_workflows(
-    access_token,
-    type,
-    verbose=False,
-    page=None,
-    size=None,
-    status=None,
-    search=None,
-    include_progress=None,
-    include_workspace_size=None,
-    workflow=None,
-):
+def get_workflows(access_token, type, verbose=False, page=None, size=None,
+    status=None, search=None, include_progress=None, include_workspace_size
+    =None, workflow=None):
     """List all existing workflows.
 
     :param access_token: access token of the current user.
@@ -134,28 +125,29 @@ def get_workflows(
              present.
     """
     try:
-        response, http_response = current_rs_api_client.api.get_workflows(
+        (response, http_response) = current_rs_api_client.api.get_workflows(
             access_token=access_token,
-            verbose=verbose,
             type=type,
+            verbose=verbose,
             page=page,
             size=size,
             status=status,
             search=search,
             include_progress=include_progress,
             include_workspace_size=include_workspace_size,
-            workflow_id_or_name=workflow,
+            workflow=workflow,
         ).result()
         if http_response.status_code == 200:
-            return response.get("items")
-        raise Exception(
-            "Expected status code 200 but replied with "
-            "{status_code}".format(status_code=http_response.status_code)
-        )
+            return response
+        else:
+            raise Exception(
+                "Expected status code 200 but replied with "
+                "{status_code}".format(status_code=http_response.status_code)
+            )
 
     except HTTPError as e:
         logging.debug(
-            "The list of workflows could not be retrieved: "
+            "Workflows could not be retrieved: "
             "\nStatus: {}\nReason: {}\n"
             "Message: {}".format(
                 e.response.status_code, e.response.reason, e.response.json()["message"]
