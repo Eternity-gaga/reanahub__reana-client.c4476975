@@ -746,7 +746,8 @@ def get_workflow_specification(workflow, access_token):
         raise e
 
 
-def delete_workflow(workflow, all_runs: bool, workspace: bool, access_token: str):
+def delete_workflow(workflow, all_runs: bool, workspace: bool, access_token:
+    str):
     """Delete a workflow.
 
     Please note that the workspace will always be deleted, even if ``workspace`` is set to ``False``.
@@ -759,22 +760,12 @@ def delete_workflow(workflow, all_runs: bool, workspace: bool, access_token: str
     :return: a dictionary that cointains info about the deleted workflow (``workflow_id``, ``workflow_name``,
              ``status``, ``user``), and a ``message`` key.
     """
-    if not workspace:
-        logging.warning(
-            "Parameter workspace=False was specified in delete_workflow() but workspace will still be deleted."
-        )
-    workspace = True
-
     try:
-        parameters = {
-            "all_runs": all_runs,
-            "workspace": workspace,
-        }
-        (response, http_response) = current_rs_api_client.api.set_workflow_status(
+        (response, http_response) = current_rs_api_client.api.delete_workflow(
             workflow_id_or_name=workflow,
-            status="deleted",
+            all_runs=all_runs,
+            workspace=workspace,
             access_token=access_token,
-            parameters=parameters,
         ).result()
         if http_response.status_code == 200:
             return response
@@ -786,7 +777,7 @@ def delete_workflow(workflow, all_runs: bool, workspace: bool, access_token: str
 
     except HTTPError as e:
         logging.debug(
-            "Workflow run could not be deleted: "
+            "Workflow could not be deleted: "
             "\nStatus: {}\nReason: {}\n"
             "Message: {}".format(
                 e.response.status_code, e.response.reason, e.response.json()["message"]
