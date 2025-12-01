@@ -181,9 +181,7 @@ def get_files(
 )
 @add_access_token_options
 @click.pass_context
-def download_files(
-    ctx, workflow, filenames, output_directory, access_token
-):  # noqa: D301
+def download_files(ctx, workflow, filenames, output_directory, access_token):
     """Download workspace files.
 
     The ``download`` command allows to download workspace files and directories.
@@ -191,95 +189,97 @@ def download_files(
     are downloaded. You can also specify the individual files you would like
     to download, see examples below.
 
-    Examples:\n
-    \t $ reana-client download # download all output files\n
-    \t $ reana-client download mydata.tmp outputs/myplot.png\n
-    \t $ reana-client download -o - data.txt # write data.txt to stdout
+    Examples:
+
+    	 $ reana-client download # download all output files
+
+    	 $ reana-client download mydata.tmp outputs/myplot.png
+
+    	 $ reana-client download -o - data.txt # write data.txt to stdout
     """
-    from reana_client.api.client import download_file, get_workflow_specification
-
-    def display_files_content(binary_file: bytes, multiple_files_zipped: bool) -> None:
-        """Write file(s) content to the standard output.
-
-        :param binary_file: The file(s) to print to the standard output.
-        :param multiple_files_zipped: Flag to determine if ``binary_file`` is a single
-            file or a zip archive containing multiple files.
-        """
-        if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
-        else:
-            click.echo(binary_file, nl=False)
+    from reana_client.api.client import (
+        download_file,
+        get_workflow_specification,
+        list_files,
+    )
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    if not filenames:
-        try:
-            reana_spec = get_workflow_specification(workflow, access_token)[
-                "specification"
-            ]
-        except Exception as e:
-            logging.debug(str(e), exc_info=True)
-            display_message(
-                "Workflow {} could not be retrieved: {}".format(workflow, e),
-                msg_type="error",
-            )
-            sys.exit(1)
-
-        if reana_spec.get("outputs"):
-            filenames = []
-            filenames += reana_spec["outputs"].get("files") or []
-            filenames += reana_spec["outputs"].get("directories") or []
-
-    if workflow:
-        download_failed = False
-        for file_name in filenames:
-            try:
-                binary_file, file_name, multiple_files_zipped = download_file(
-                    workflow, file_name, access_token
-                )
-
-                logging.info(
-                    "{0} binary file downloaded ... writing to {1}".format(
-                        file_name, output_directory
-                    )
-                )
-
-                if output_directory == STD_OUTPUT_CHAR:
-                    display_files_content(binary_file, multiple_files_zipped)
-                else:
-                    outputs_file_path = os.path.join(output_directory, file_name)
-                    if not os.path.exists(os.path.dirname(outputs_file_path)):
-                        os.makedirs(os.path.dirname(outputs_file_path))
-
-                    with open(outputs_file_path, "wb") as f:
-                        f.write(binary_file)
+    try:
+        # If no filenames specified, download all output files
+        if not filenames:
+            reana_spec = get_workflow_specification(workflow, access_token)["specification"]
+            if reana_spec.get("outputs"):
+                filenames = reana_spec["outputs"].get("files") or []
+                if not filenames:
                     display_message(
-                        f"File {file_name} downloaded to {output_directory}.",
-                        msg_type="success",
+                        "No output files found in workflow specification.",
+                        msg_type="error",
                     )
-            except OSError as e:
-                logging.debug(traceback.format_exc())
-                logging.debug(str(e))
+                    sys.exit(1)
+            else:
                 display_message(
-                    "File {0} could not be written.".format(file_name),
+                    "No outputs section found in workflow specification.",
                     msg_type="error",
                 )
-                download_failed = True
+                sys.exit(1)
+
+        # Handle stdout case
+        if output_directory == "-":
+            if len(filenames) != 1:
+                display_message(
+                    "Can only write single file to stdout", msg_type="error"
+                )
+                sys.exit(1)
+            try:
+                file_content = download_file(workflow, filenames[0], access_token)
+                sys.stdout.buffer.write(file_content)
+                return
             except Exception as e:
-                logging.debug(traceback.format_exc())
-                logging.debug(str(e))
                 display_message(
-                    "File {0} could not be downloaded: {1}".format(file_name, e),
+                    f"Failed to download {filenames[0]}: {str(e)}",
                     msg_type="error",
                 )
-                download_failed = True
-        if download_failed:
-            sys.exit(1)
+                sys.exit(1)
+
+        # Create output directory if it doesn't exist
+        if not os.path.exists(output_directory):
+            os.makedirs(output_directory)
+
+        # Download each file
+        for filename in filenames:
+            try:
+                file_content = download_file(workflow, filename, access_token)
+                output_path = os.path.join(output_directory, os.path.basename(filename))
+                
+                # Handle directories in filename path
+                dir_path = os.path.dirname(output_path)
+                if dir_path and not os.path.exists(dir_path):
+                    os.makedirs(dir_path)
+                
+                with open(output_path, "wb") as f:
+                    f.write(file_content)
+                display_message(
+                    f"File {filename} was successfully downloaded.",
+                    msg_type="success",
+                )
+            except Exception as e:
+                display_message(
+                    f"Failed to download {filename}: {str(e)}",
+                    msg_type="error",
+                )
+                sys.exit(1)
+
+    except Exception as e:
+        logging.debug(traceback.format_exc())
+        logging.debug(str(e))
+        display_message(
+            f"Something went wrong while downloading files: {str(e)}",
+            msg_type="error",
+        )
+        sys.exit(1)
 
 
 @files_group.command("upload")
@@ -358,9 +358,16 @@ def upload_files(  # noqa: C901
                     ]
                     files_from_directories.extend(filenames_full_path)
 
-            def _filter_files(
-                files: List[str], paths_spec: pathspec.PathSpec
-            ) -> List[str]:
+            def _filter_files(files: List[str], paths_spec: pathspec.PathSpec) -> List[str]:
+                """Filter out files that match the given pathspec patterns.
+    
+                Args:
+                    files: List of file paths to filter.
+                    paths_spec: Pathspec pattern to match against.
+        
+                Returns:
+                    List of files that do not match the pathspec patterns.
+                """
                 return [file for file in files if not paths_spec.match_file(file)]
 
             try:
@@ -566,8 +573,6 @@ def prune_files(
     from reana_client.api.client import prune_workspace
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         response = prune_workspace(
