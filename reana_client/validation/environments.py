@@ -222,25 +222,12 @@ class EnvironmentValidatorBase:
 
     def _image_exists_locally(self, image, tag):
         """Verify if image exists locally."""
-        full_image = self._get_full_image_name(image, tag or "latest")
-        image_id = run_command(
-            f'docker images -q "{full_image}"', display=False, return_output=True
-        )
-        if image_id:
-            self.messages.append(
-                {
-                    "type": "success",
-                    "message": f"Environment image {full_image} exists locally.",
-                }
-            )
-            return True
-        else:
-            self.messages.append(
-                {
-                    "type": "warning",
-                    "message": f"Environment image {full_image} does not exist locally.",
-                }
-            )
+        full_image_name = self._get_full_image_name(image, tag)
+        cmd = f"docker images --format '{{{{.Repository}}}}:{{{{.Tag}}}}' | grep -w '{full_image_name}'"
+        try:
+            output = run_command(cmd, display=False, return_output=True)
+            return bool(output.strip())
+        except Exception:
             return False
 
     def _image_exists_in_gitlab_cern(self, image, tag):
