@@ -413,7 +413,8 @@ def upload_file(workflow, file_, file_name, access_token):
         raise e
 
 
-def get_workflow_logs(workflow, access_token, steps=None, page=None, size=None):
+def get_workflow_logs(workflow, access_token, steps=None, page=None, size=None
+    ):
     """Get logs from a workflow engine.
 
     :param workflow: name or id of the workflow.
@@ -426,14 +427,13 @@ def get_workflow_logs(workflow, access_token, steps=None, page=None, size=None):
              contains the requested logs.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.get_workflow_logs(
+        response, http_response = current_rs_api_client.api.get_workflow_logs(
             workflow_id_or_name=workflow,
-            steps=steps,
             access_token=access_token,
+            steps=steps,
             page=page,
-            size=size,
+            size=size
         ).result()
-
         if http_response.status_code == 200:
             return response
         else:
