@@ -97,6 +97,9 @@ def get_files(
     size,
     human_readable_or_raw,
 ):  # noqa: D301
+    from reana_client.api.client import current_rs_api_client, list_files
+    if filters:
+        _, search_filter = parse_filter_parameters(filters, headers)
     """List workspace files.
 
     The ``ls`` command lists workspace files of a workflow specified by the
@@ -110,16 +113,13 @@ def get_files(
     \t $ reana-client ls --workflow myanalysis.42 'data/*root*'\n
     \t $ reana-client ls --workflow myanalysis.42 --filter name=hello
     """  # noqa: W605
-    from reana_client.api.client import current_rs_api_client, list_files
 
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+    search_filter = None
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    search_filter = None
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     headers = ["name", "size", "last-modified"]
-    if filters:
-        _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         logging.info('Workflow "{}" selected'.format(workflow))
         try:
@@ -507,6 +507,8 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
 @add_access_token_options
 @click.pass_context
 def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
     """Move files within workspace.
 
     The ``mv`` command allows to move files within a workspace. Note that the
@@ -516,10 +518,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     \t $ reana-client mv data/input.txt input/input.txt
     """
     from reana_client.api.client import get_workflow_status, list_files, mv_files
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         mv_files(source, target, workflow, access_token)
@@ -532,6 +530,8 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
         logging.debug(str(e))
         display_message("Something went wrong. {}".format(e), msg_type="error")
         sys.exit(1)
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("prune")
@@ -566,8 +566,6 @@ def prune_files(
     from reana_client.api.client import prune_workspace
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         response = prune_workspace(
