@@ -152,9 +152,9 @@ def get_files(
                         )
                     )
             if output_format == URL:
-                display_message("\n".join(urls))
-            else:
                 display_formatted_output(data, headers, _format, output_format)
+            else:
+                display_message("\n".join(urls))
 
         except Exception as e:
             logging.debug(traceback.format_exc())
@@ -570,9 +570,6 @@ def prune_files(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
-        response = prune_workspace(
-            workflow, include_inputs, include_outputs, access_token
-        )
         display_message(response["message"], msg_type="success")
     except Exception as e:
         logging.debug(traceback.format_exc())
