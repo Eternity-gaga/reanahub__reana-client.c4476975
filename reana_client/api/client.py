@@ -477,10 +477,6 @@ def download_file(workflow, file_name, access_token):
             params={"file_name": file_name, "access_token": access_token},
             verify=False,
         )
-        if "Content-Disposition" in http_response.headers:
-            content_disposition = http_response.headers.get("Content-Disposition")
-            value, params = cgi.parse_header(content_disposition)
-            file_name = params.get("filename", "downloaded_file")
 
         # A zip archive is downloaded if multiple files are requested
         multiple_files_zipped = (
