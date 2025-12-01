@@ -289,14 +289,13 @@ def create_workflow_from_json(
             "these engines - {}".format(workflow_engine, REANA_WORKFLOW_ENGINES)
         )
     try:
-        reana_yaml = dict(workflow={})
         if workflow_file:
             reana_yaml["workflow"]["file"] = workflow_file
         else:
             reana_yaml["workflow"]["specification"] = workflow_json
         reana_yaml["workflow"]["type"] = workflow_engine
         if parameters:
-            reana_yaml["inputs"] = parameters
+            pass
         if outputs:
             reana_yaml["outputs"] = outputs
         validate_reana_yaml(reana_yaml)
