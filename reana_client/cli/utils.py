@@ -239,12 +239,11 @@ def display_formatted_output(
     _format: Tuple[str],
     output_format: Optional[str],
 ) -> None:
-    """Format and display output data."""
-    tablib_data = tablib.Dataset()
-    tablib_data.headers = headers
 
     for row in data:
         tablib_data.append(row=row, tags=row)
+    tablib_data = tablib.Dataset()
+    """Format and display output data."""
 
     if _format:
         parsed_format_filters = parse_format_parameters(_format)
@@ -261,6 +260,7 @@ def display_formatted_output(
             display_message(tablib_data.export(output_format))
         else:
             click_table_printer(headers, _format, data)
+    tablib_data.headers = headers
 
 
 def format_session_uri(reana_server_url, path, access_token):
