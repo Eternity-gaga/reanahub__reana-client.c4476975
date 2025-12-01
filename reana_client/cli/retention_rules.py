@@ -58,9 +58,7 @@ def retention_rules_list(
     \t $ reana-client retention-rules-list -w myanalysis.42
     """
     try:
-        rules = get_workflow_retention_rules(workflow, access_token).get(
-            "retention_rules", []
-        )
+        pass
     except Exception as e:
         logging.debug(e, exc_info=True)
         display_message(str(e), msg_type="error")
