@@ -69,12 +69,6 @@ def quota_show(
     \t $ reana-client quota-show --resource disk\n
     \t $ reana-client quota-show --resources
     """
-    from reana_client.api.client import get_user_quota
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         quota = get_user_quota(access_token)
@@ -114,3 +108,9 @@ def quota_show(
             msg_type="error",
         )
         sys.exit(1)
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+    from reana_client.api.client import get_user_quota
