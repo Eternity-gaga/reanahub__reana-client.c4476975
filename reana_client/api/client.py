@@ -623,8 +623,7 @@ def upload_to_server(workflow, paths, access_token):
 
     # Check if multiple paths were given and iterate over them
     if type(paths) is list or type(paths) is tuple:
-        for path in paths:
-            upload_to_server(workflow, path, access_token)
+        pass
     # `paths` points to a single file or directory
     else:
         path = paths
