@@ -42,7 +42,8 @@ FILES_BLACKLIST = (".git/", "/.git/")
 @click.pass_context
 def files_group(ctx):
     """Top level wrapper for files related interactions."""
-    logging.debug(ctx.info_name)
+    """TODO: Implement this function"""
+    pass
 
 
 @files_group.command("ls")
@@ -554,20 +555,9 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
 def prune_files(
     ctx, workflow, access_token, include_inputs, include_outputs
 ):  # noqa: D301
-    """Prune workspace files.
-
-    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
-    in the input or output section of the workflow specification.
-
-    Examples:\n
-    \t $ reana-client prune -w myanalysis.42\n
-    \t $ reana-client prune -w myanalysis.42 --include-inputs
-    """
-    from reana_client.api.client import prune_workspace
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+    from reana_client.api.client import prune_workspace
 
     try:
         response = prune_workspace(
@@ -582,6 +572,17 @@ def prune_files(
             msg_type="error",
         )
         sys.exit(1)
+    """Prune workspace files.
+
+    The ``prune`` command deletes all the intermediate files of a given workflow that are not present
+    in the input or output section of the workflow specification.
+
+    Examples:\n
+    \t $ reana-client prune -w myanalysis.42\n
+    \t $ reana-client prune -w myanalysis.42 --include-inputs
+    """
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("du")
