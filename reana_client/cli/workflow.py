@@ -1348,9 +1348,8 @@ def interactive_group():
 @add_access_token_options
 @check_connection
 @click.pass_context
-def workflow_open_interactive_session(
-    ctx, workflow, interactive_session_type, image, access_token
-):  # noqa: D301
+def workflow_open_interactive_session(ctx, workflow,
+    interactive_session_type, image, access_token):
     """Open an interactive session inside the workspace.
 
     The ``open`` command allows to open interactive session processes on top of
@@ -1358,56 +1357,47 @@ def workflow_open_interactive_session(
     quickly inspect and analyse the produced files while the workflow is stlil
     running.
 
-    Examples:\n
-    \t $ reana-client open -w myanalysis.42 jupyter
-    """
-    from reana_client.api.client import open_interactive_session, info
+    Examples:
 
-    if workflow:
-        try:
-            logging.info("Opening an interactive session on {}".format(workflow))
-            interactive_session_configuration = {
-                "image": image or None,
-            }
-            path = open_interactive_session(
-                workflow,
-                access_token,
-                interactive_session_type,
-                interactive_session_configuration,
-            )
-            display_message(
-                "Interactive session opened successfully", msg_type="success"
-            )
-            click.secho(
-                format_session_uri(
-                    reana_server_url=ctx.obj.reana_server_url,
-                    path=path,
-                    access_token=access_token,
-                ),
-                fg="green",
-            )
-            display_message(
-                "It could take several minutes to start the interactive session."
-            )
-            reana_info = info(access_token)
-            max_inactivity_days_entry = (
-                reana_info.get("maximum_interactive_session_inactivity_period") or {}
-            )
-            max_inactivity_days = max_inactivity_days_entry.get("value")
-            if max_inactivity_days:
-                display_message(
-                    f"Please note that it will be automatically closed after {max_inactivity_days} days of inactivity."
-                )
-        except Exception as e:
-            logging.debug(traceback.format_exc())
-            logging.debug(str(e))
-            display_message(
-                "Interactive session could not be opened: \n{}".format(str(e)),
-                msg_type="error",
-            )
-            sys.exit(1)
-    else:
-        display_message("Cannot find workflow {}".format(workflow), msg_type="error")
+    	 $ reana-client open -w myanalysis.42 jupyter
+    """
+    from reana_client.api.client import open_interactive_session
+    from reana_client.utils import get_api_url
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
+
+    try:
+        logging.info("Connecting to {0}".format(get_api_url()))
+        response = open_interactive_session(
+            workflow,
+            interactive_session_type,
+            access_token,
+            image
+        )
+        session_uri = format_session_uri(
+            reana_server_url=ctx.obj.reana_server_url,
+            path=response["path"],
+            access_token=access_token,
+        )
+        display_message(
+            "Interactive session opened successfully. To connect:\n\n"
+            "\t$ open {0}\n\n"
+            "or visit:\n\n"
+            "\t{0}".format(session_uri),
+            msg_type="success",
+        )
+    except Exception as e:
+        logging.debug(traceback.format_exc())
+        logging.debug(str(e))
+        display_message(
+            "Cannot open interactive session for workflow {}: \n{}".format(
+                workflow, str(e)
+            ),
+            msg_type="error",
+        )
+        sys.exit(1)
 
 
 @interactive_group.command("close")
