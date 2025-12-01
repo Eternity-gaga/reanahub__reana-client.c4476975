@@ -693,113 +693,73 @@ def workflow_restart(
 @check_connection
 @click.option("-v", "--verbose", count=True, help="Set status information verbosity.")
 @click.pass_context
-def workflow_status(  # noqa: C901
-    ctx, workflow, _format, output_format, include_duration, access_token, verbose
-):  # noqa: D301
+def workflow_status(ctx, workflow, _format, output_format, include_duration,
+    access_token, verbose):
     """Get status of a workflow.
 
     The ``status`` command allow to retrieve status of a workflow. The status can
     be created, queued, running, failed, etc. You can increase verbosity or
     filter retrieved information by passing appropriate command-line options.
 
-    Examples:\n
-    \t $ reana-client status -w myanalysis.42\n
-    \t $ reana-client status -w myanalysis.42 -v --json
+    Examples:
+
+    	 $ reana-client status -w myanalysis.42
+
+    	 $ reana-client status -w myanalysis.42 -v --json
     """
     from reana_client.api.client import get_workflow_status
-
-    def render_progress(finished_jobs, total_jobs):
-        if total_jobs:
-            return "{0}/{1}".format(finished_jobs, total_jobs)
-        else:
-            return "-/-"
-
-    def add_data_from_response(row, data, headers):
-        name, run_number = get_workflow_name_and_run_number(row["name"])
-        total_jobs = row["progress"].get("total")
-        if total_jobs:
-            total_jobs = total_jobs.get("total")
-        else:
-            total_jobs = 0
-        finished_jobs = row["progress"].get("finished")
-        if finished_jobs:
-            finished_jobs = finished_jobs.get("total")
-        else:
-            finished_jobs = 0
-
-        parsed_response = list(
-            map(str, [name, run_number, row["created"], row["status"]])
-        )
-        if row["progress"]["total"].get("total") or 0 > 0:
-            if "progress" not in headers:
-                headers += ["progress"]
-                parsed_response.append(render_progress(finished_jobs, total_jobs))
-
-        if row["status"] in ["running", "finished", "failed", "stopped"]:
-            started_at = row["progress"].get("run_started_at")
-            finished_at = row["progress"].get("run_finished_at")
-            if started_at:
-                after_created_pos = headers.index("created") + 1
-                headers.insert(after_created_pos, "started")
-                parsed_response.insert(after_created_pos, started_at)
-                if finished_at:
-                    after_started_pos = headers.index("started") + 1
-                    headers.insert(after_started_pos, "ended")
-                    parsed_response.insert(after_started_pos, finished_at)
-
-        data.append(parsed_response)
-        return data
-
-    def add_verbose_data_from_response(response, verbose_headers, headers, data):
-        for k in verbose_headers:
-            if k == "command":
-                current_command = response["progress"]["current_command"]
-                if current_command:
-                    if current_command.startswith('bash -c "cd '):
-                        current_command = current_command[
-                            current_command.index(";") + 2 : -2
-                        ]
-                    data[-1] += [current_command]
-                else:
-                    if "current_step_name" in response["progress"] and response[
-                        "progress"
-                    ].get("current_step_name"):
-                        current_step_name = response["progress"].get(
-                            "current_step_name"
-                        )
-                        data[-1] += [current_step_name]
-                    else:
-                        headers.remove("command")
-            else:
-                data[-1] += [response.get(k)]
-        return data
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-    try:
-        workflow_response = get_workflow_status(workflow, access_token)
-        headers = ["name", "run_number", "created", "status"]
-        verbose_headers = ["id", "user", "command"]
-        data = []
-        add_data_from_response(workflow_response, data, headers)
-        if verbose:
-            headers += verbose_headers
-            add_verbose_data_from_response(
-                workflow_response, verbose_headers, headers, data
-            )
-        if verbose or include_duration:
-            headers += ["duration"]
-            data[-1] += [get_workflow_duration(workflow_response) or "-"]
 
-        display_formatted_output(data, headers, _format, output_format)
+    try:
+        response = get_workflow_status(workflow, access_token)
+        status = response.get("status")
+        name = response.get("name")
+        run_number = response.get("run_number")
+        created = response.get("created")
+        progress = response.get("progress", {})
+        started = progress.get("run_started_at")
+        ended = progress.get("run_finished_at")
+        duration = get_workflow_duration(response) if include_duration else None
+
+        headers = ["name", "run_number", "created", "started", "ended", "status"]
+        if verbose:
+            headers.extend(["id", "user"])
+        if include_duration:
+            headers.append("duration")
+
+        data = {
+            "name": name,
+            "run_number": run_number,
+            "created": created,
+            "started": started or "-",
+            "ended": ended or "-",
+            "status": status,
+        }
+        if verbose:
+            data["id"] = response.get("id")
+            data["user"] = response.get("user")
+        if include_duration:
+            data["duration"] = duration
+
+        if output_format == "json":
+            display_message(json.dumps(data, indent=2))
+        else:
+            formatted_data = []
+            for header in headers:
+                value = data.get(header)
+                if value is None:
+                    value = "-"
+                formatted_data.append(value)
+            display_formatted_output([formatted_data], headers, _format, None)
 
     except Exception as e:
         logging.debug(traceback.format_exc())
         logging.debug(str(e))
         display_message(
-            "Cannot retrieve the status of a workflow {}: \n"
-            "{}".format(workflow, str(e)),
+            "Cannot retrieve the status of workflow {}: \n{}".format(workflow, str(e)),
             msg_type="error",
         )
         sys.exit(1)
