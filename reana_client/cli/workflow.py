@@ -154,25 +154,10 @@ def workflow_execution_group(ctx):
 @add_pagination_options
 @check_connection
 @click.pass_context
-def workflows_list(  # noqa: C901
-    ctx,
-    workflow,
-    sessions,
-    _format,
-    output_format,
-    access_token,
-    show_all,
-    verbose,
-    human_readable_or_raw,
-    sort_columm_name,
-    page,
-    size,
-    filters,
-    include_duration: bool,
-    include_progress,
-    include_workspace_size,
-    show_deleted_runs: bool,
-):  # noqa: D301
+def workflows_list(ctx, workflow, sessions, _format, output_format,
+    access_token, show_all, verbose, human_readable_or_raw,
+    sort_columm_name, page, size, filters, include_duration: bool,
+    include_progress, include_workspace_size, show_deleted_runs: bool):
     """List all workflows and sessions.
 
     The ``list`` command lists workflows and sessions. By default, the list of
@@ -180,133 +165,92 @@ def workflows_list(  # noqa: C901
     interactive sessions, you need to pass the ``--sessions`` command-line
     option.
 
-    Example:\n
-    \t $ reana-client list --all\n
-    \t $ reana-client list --sessions\n
-    \t $ reana-client list --verbose --bytes
+    Example:
+
+    	 $ reana-client list --all
+
+    	 $ reana-client list --sessions
+
+    	 $ reana-client list --verbose --bytes
     """
-    from reana_client.api.client import get_workflows
+    from reana_client.api.client import list_workflows, list_interactive_sessions
+    from reana_client.utils import get_api_url
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-    type = "interactive" if sessions else "batch"
-
-    status_filter = RUN_STATUSES.copy()
-    if not show_deleted_runs and not show_all:
-        status_filter.remove("deleted")
-
-    search_filter = None
-    if filters:
-        filter_names = ["name", "status"]
-        provided_status_filter, search_filter = parse_filter_parameters(
-            filters, filter_names
-        )
-        if provided_status_filter:
-            status_filter = provided_status_filter
 
     try:
-        response = get_workflows(
-            access_token,
-            type,
-            verbose=bool(verbose),
-            page=page,
-            size=size,
-            status=status_filter,
-            search=search_filter,
-            include_progress=include_progress,
-            include_workspace_size=include_workspace_size,
-            workflow=workflow,
-        )
-        verbose_headers = ["id", "user"]
-        workspace_size_header = ["size"]
-        progress_header = ["progress"]
-        duration_header = ["duration"]
-        headers = {
-            "batch": ["name", "run_number", "created", "started", "ended", "status"],
-            "interactive": [
-                "name",
-                "run_number",
-                "created",
-                "session_type",
-                "session_uri",
-                "session_status",
-            ],
-        }
-        if verbose:
-            headers[type] += verbose_headers
-        if verbose or include_workspace_size:
-            headers[type] += workspace_size_header
-        if verbose or include_progress:
-            headers[type] += progress_header
-        if verbose or include_duration:
-            headers[type] += duration_header
-
-        data = []
-        for workflow in response:
-            name, run_number = get_workflow_name_and_run_number(workflow["name"])
-            workflow["name"] = name
-            workflow["run_number"] = run_number
-            workflow["duration"] = get_workflow_duration(workflow)
-            if type == "interactive":
-                workflow["session_uri"] = format_session_uri(
-                    reana_server_url=ctx.obj.reana_server_url,
-                    path=workflow["session_uri"],
-                    access_token=access_token,
+        if sessions:
+            logging.info("Connecting to {0}".format(get_api_url()))
+            response = list_interactive_sessions(access_token)
+            headers = ["name", "run_number", "created", "status", "session_uri"]
+            data = []
+            for workflow in response:
+                name, run_number = get_workflow_name_and_run_number(workflow["name"])
+                data.append(
+                    [
+                        name,
+                        run_number,
+                        workflow["created"],
+                        workflow["status"],
+                        format_session_uri(
+                            reana_server_url=ctx.obj.reana_server_url,
+                            path=workflow["session_uri"],
+                            access_token=access_token,
+                        ),
+                    ]
                 )
-            row = []
-            for header in headers[type]:
-                value = None
-                if header in progress_header:
-                    value = get_formatted_progress(workflow.get("progress"))
-                elif header in ["started", "ended"]:
-                    _key = (
-                        "run_started_at" if header == "started" else "run_finished_at"
-                    )
-                    value = workflow.get("progress", {}).get(_key) or "-"
-                if not value:
-                    value = workflow.get(header)
-                row.append(value)
-            data.append(row)
+        else:
+            logging.info("Connecting to {0}".format(get_api_url()))
+            parsed_filters = parse_filter_parameters(filters)
+            response = list_workflows(
+                access_token,
+                workflow,
+                show_all or show_deleted_runs,
+                page,
+                size,
+                sort_columm_name,
+                parsed_filters,
+            )
+            headers = ["name", "run_number", "created", "status"]
+            data = []
+            for workflow in response["items"]:
+                name, run_number = get_workflow_name_and_run_number(workflow["name"])
+                row = [name, run_number, workflow["created"], workflow["status"]]
+                if verbose:
+                    row.extend([workflow["id"], workflow["user"]])
+                if include_progress:
+                    progress = get_formatted_progress(workflow["progress"])
+                    row.append(progress)
+                if include_duration:
+                    duration = get_workflow_duration(workflow) or "-"
+                    row.append(duration)
+                if include_workspace_size:
+                    size = workflow.get("size", {}).get("raw", "-")
+                    if human_readable_or_raw == "human_readable":
+                        size = workflow.get("size", {}).get("human_readable", "-")
+                    row.append(size)
+                data.append(row)
 
-        # Sort by given column, making sure that `None` is at the bottom of the list.
-        def get_sort_key(x, column_id):
-            if sort_columm_name == "run_number":
-                return list(map(int, x[column_id].split(".")))
-            elif sort_columm_name in workspace_size_header:
-                return x[column_id]["raw"]
-            return x[column_id] is not None, x[column_id]
+            if verbose:
+                headers.extend(["id", "user"])
+            if include_progress:
+                headers.append("progress")
+            if include_duration:
+                headers.append("duration")
+            if include_workspace_size:
+                headers.append("size")
 
-        sort_column_id = 2
-        if sort_columm_name.lower() in headers[type]:
-            sort_column_id = headers[type].index(sort_columm_name.lower())
-        data = sorted(
-            data,
-            key=lambda x: get_sort_key(x, sort_column_id),
-            reverse=True,
-        )
-
-        for row in data:
-            for i, value in enumerate(row):
-                # Substitute `None` with "-"
-                content = value or "-"
-                # Replace raw size with human-readable size if requested
-                if headers[type][i] in workspace_size_header:
-                    content = value.get(human_readable_or_raw)
-                row[i] = content
-
-        workflow_ids = ["{0}.{1}".format(w[0], w[1]) for w in data]
-        if os.getenv("REANA_WORKON", "") in workflow_ids:
-            active_workflow_idx = workflow_ids.index(os.getenv("REANA_WORKON", ""))
-            data[active_workflow_idx][headers[type].index("run_number")] += " *"
-
-        display_formatted_output(data, headers[type], _format, output_format)
+        display_formatted_output(data, headers, _format, output_format)
 
     except Exception as e:
         logging.debug(traceback.format_exc())
         logging.debug(str(e))
         display_message(
-            "Workflow list could not be retrieved: \n{}".format(str(e)),
+            "Cannot retrieve the workflow list{}: \n{}".format(
+                " and interactive sessions" if sessions else "", str(e)
+            ),
             msg_type="error",
         )
         sys.exit(1)
