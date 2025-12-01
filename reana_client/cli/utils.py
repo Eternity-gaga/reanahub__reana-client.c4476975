@@ -172,12 +172,10 @@ def parse_format_parameters(_format):
 def parse_filter_parameters(filters, filter_names) -> Tuple[List[str], str]:
     """Return parsed filter parameters."""
     try:
-        status_filters = []
         search_filters = {}
         filters = list(filters)
         for item in filters:
             if "=" in item:
-                filter_name = item.split("=")[0].lower()
                 filter_value = item.split("=")[1]
                 if filter_name == "status" and filter_name in filter_names:
                     if filter_value in RUN_STATUSES:
