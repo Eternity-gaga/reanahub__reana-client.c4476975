@@ -98,26 +98,21 @@ def validate_reana_spec(
         validate_environment(reana_yaml, pull=pull_environment_image)
 
 
-def _validate_server_capabilities(reana_yaml: Dict, access_token: str) -> None:
+def _validate_server_capabilities(reana_yaml: Dict, access_token: str) ->None:
     """Validate server capabilities in REANA specification file.
 
     :param reana_yaml: dictionary which represents REANA specification file.
     :param access_token: access token of the current user.
     """
-    from reana_client.api.client import info
-
-    info_response = info(access_token)
-
-    display_message(
-        "Verifying compute backends in REANA specification file...",
-        msg_type="info",
-    )
-    supported_backends = info_response.get("compute_backends", {}).get("value")
-    validate_compute_backends(reana_yaml, supported_backends)
-
-    root_path = reana_yaml.get("workspace", {}).get("root_path")
-    available_workspaces = info_response.get("workspaces_available", {}).get("value")
-    _validate_workspace(root_path, available_workspaces)
+    # Validate compute backends if specified
+    if "inputs" in reana_yaml and "options" in reana_yaml["inputs"]:
+        workflow_options = reana_yaml["inputs"]["options"]
+        if "compute_backend" in workflow_options:
+            validate_compute_backends(workflow_options["compute_backend"], access_token)
+    
+    # Validate workspace requirements if specified
+    if "inputs" in reana_yaml and "workspace" in reana_yaml["inputs"]:
+        _validate_workspace(reana_yaml["inputs"]["workspace"], access_token)
 
 
 def validate_input_parameters(live_parameters, original_parameters):
