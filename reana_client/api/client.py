@@ -853,13 +853,6 @@ def diff_workflows(workflow_id_a, workflow_id_b, brief, access_token, context_li
         are the actual lines that differ.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.get_workflow_diff(
-            workflow_id_or_name_a=workflow_id_a,
-            workflow_id_or_name_b=workflow_id_b,
-            brief=brief,
-            context_lines=context_lines,
-            access_token=access_token,
-        ).result()
 
         if http_response.status_code == 200:
             return response
