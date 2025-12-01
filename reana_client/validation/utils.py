@@ -25,77 +25,27 @@ from reana_client.validation.parameters import validate_parameters
 from reana_client.validation.workspace import _validate_workspace
 
 
-def validate_reana_spec(
-    reana_yaml,
-    filepath,
-    access_token=None,
-    skip_validation=False,
-    skip_validate_environments=True,
-    pull_environment_image=False,
-    server_capabilities=False,
-):
+def validate_reana_spec(reana_yaml, filepath, access_token=None,
+    skip_validation=False, skip_validate_environments=True,
+    pull_environment_image=False, server_capabilities=False):
     """Validate REANA specification file."""
-    if "options" in reana_yaml.get("inputs", {}):
-        workflow_type = reana_yaml["workflow"]["type"]
-        workflow_options = reana_yaml["inputs"]["options"]
-        try:
-            reana_yaml["inputs"]["options"] = validate_operational_options(
-                workflow_type, workflow_options
-            )
-        except REANAValidationError as e:
-            display_message(e.message, msg_type="error")
-            sys.exit(1)
-
-    if not skip_validation:
-        display_message(
-            f"Verifying REANA specification file... {filepath}",
-            msg_type="info",
-        )
-        validation_warnings = validate_reana_yaml(reana_yaml)
-        if validation_warnings:
-            display_message(
-                "The REANA specification appears valid, but some warnings were found.",
-                msg_type="warning",
-                indented=True,
-            )
-        for warning_key, warning_value in validation_warnings.items():
-            if warning_key == "additional_properties":
-                # warning_values is a list of unexpected properties
-                message = (
-                    f"Unexpected properties found in REANA specification file: "
-                    f"{', '.join(warning_value)}"
+    try:
+        if not skip_validation:
+            validate_reana_yaml(reana_yaml, filepath)
+            if server_capabilities and access_token:
+                _validate_server_capabilities(reana_yaml, access_token)
+            if "inputs" in reana_yaml and "parameters" in reana_yaml["inputs"]:
+                validate_parameters(reana_yaml["inputs"]["parameters"])
+            if not skip_validate_environments:
+                validate_environment(
+                    reana_yaml,
+                    pull_environment_image=pull_environment_image
                 )
-            else:
-                message = warning_value
-            display_message(
-                message,
-                msg_type="warning",
-                indented=True,
-            )
-        if validation_warnings:
-            display_message(
-                "Please make sure that the REANA specification file is correct.",
-                msg_type="warning",
-                indented=True,
-            )
-        else:
-            display_message(
-                "Valid REANA specification file.",
-                msg_type="success",
-                indented=True,
-            )
-
-        validate_parameters(reana_yaml)
-
-        if server_capabilities:
-            _validate_server_capabilities(reana_yaml, access_token)
-
-    if not skip_validate_environments:
-        display_message(
-            "Verifying environments in REANA specification file...",
-            msg_type="info",
-        )
-        validate_environment(reana_yaml, pull=pull_environment_image)
+            if "options" in reana_yaml:
+                validate_operational_options(reana_yaml["options"])
+    except REANAValidationError as e:
+        display_message(str(e), msg_type="error")
+        sys.exit(1)
 
 
 def _validate_server_capabilities(reana_yaml: Dict, access_token: str) -> None:
