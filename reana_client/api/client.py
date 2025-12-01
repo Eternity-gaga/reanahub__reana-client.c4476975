@@ -465,48 +465,39 @@ def download_file(workflow, file_name, access_token):
     :return: a tuple containing file binary content, filename and whether
         the returned file is a zip archive containing multiple files.
     """
-    try:
-        from reana_client.utils import get_api_url
+    from reana_client.utils import get_api_url
 
-        logging.getLogger("urllib3").setLevel(logging.CRITICAL)
+    try:
         endpoint = current_rs_api_client.api.download_file.operation.path_name.format(
-            workflow_id_or_name=workflow, file_name=file_name
+            workflow_id_or_name=workflow
         )
         http_response = requests.get(
             urljoin(get_api_url(), endpoint),
             params={"file_name": file_name, "access_token": access_token},
+            stream=True,
             verify=False,
         )
-        if "Content-Disposition" in http_response.headers:
-            content_disposition = http_response.headers.get("Content-Disposition")
-            value, params = cgi.parse_header(content_disposition)
-            file_name = params.get("filename", "downloaded_file")
-
-        # A zip archive is downloaded if multiple files are requested
-        multiple_files_zipped = (
-            http_response.headers.get("Content-Type") == "application/zip"
-        )
-
-        if http_response.status_code == 200:
-            return http_response.content, file_name, multiple_files_zipped
-        else:
-            raise Exception(
-                "Error {status_code} {reason} {message}".format(
-                    status_code=http_response.status_code,
-                    reason=http_response.reason,
-                    message=http_response.json().get("message"),
-                )
-            )
-
-    except HTTPError as e:
+        if http_response.ok:
+            content_disposition = http_response.headers.get("content-disposition", "")
+            _, params = cgi.parse_header(content_disposition)
+            filename = params.get("filename", file_name)
+            is_zip = http_response.headers.get("content-type") == "application/zip"
+            return (http_response.content, filename, is_zip)
+        raise Exception(http_response.json().get("message"))
+    except requests.exceptions.ConnectionError:
+        logging.debug("File could not be downloaded.", exc_info=True)
+        raise Exception("Could not connect to the server {}".format(get_api_url()))
+    except requests.exceptions.HTTPError as e:
+        logging.debug("The server responded with an HTTP error code.", exc_info=True)
+        raise Exception("Unexpected response from the server: \n{}".format(e.response))
+    except requests.exceptions.Timeout:
+        logging.debug("Timeout while trying to establish connection.", exc_info=True)
+        raise Exception("The request to the server has timed out.")
+    except requests.exceptions.RequestException:
         logging.debug(
-            "Output file could not be downloaded: "
-            "\nStatus: {}\nReason: {}\n"
-            "Message: {}".format(
-                e.response.status_code, e.response.reason, e.response.json()["message"]
-            )
+            "Something went wrong while connecting to the server.", exc_info=True
         )
-        raise Exception(e.response.json()["message"])
+        raise Exception("The request to the server has failed for an unknown reason.")
     except Exception as e:
         raise e
 
