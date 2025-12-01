@@ -357,7 +357,7 @@ def start_workflow(workflow, access_token, parameters):
 
     except HTTPError as e:
         logging.debug(
-            "Workflow run could not be started: "
+            "Workflow could not be started: "
             "\nStatus: {}\nReason: {}\n"
             "Message: {}".format(
                 e.response.status_code, e.response.reason, e.response.json()["message"]
