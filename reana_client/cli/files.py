@@ -85,18 +85,8 @@ def files_group(ctx):
 @add_access_token_options
 @add_pagination_options
 @click.pass_context
-def get_files(
-    ctx,
-    workflow,
-    _format,
-    filters,
-    output_format,
-    filename,
-    access_token,
-    page,
-    size,
-    human_readable_or_raw,
-):  # noqa: D301
+def get_files(ctx, workflow, _format, filters, output_format, filename,
+    access_token, page, size, human_readable_or_raw):
     """List workspace files.
 
     The ``ls`` command lists workspace files of a workflow specified by the
@@ -104,65 +94,83 @@ def get_files(
     ``--workflow`` or ``-w``. The SOURCE argument is optional and specifies a
     pattern matching files and directories.
 
-    Examples:\n
-    \t $ reana-client ls --workflow myanalysis.42\n
-    \t $ reana-client ls --workflow myanalysis.42 --human-readable\n
-    \t $ reana-client ls --workflow myanalysis.42 'data/*root*'\n
-    \t $ reana-client ls --workflow myanalysis.42 --filter name=hello
-    """  # noqa: W605
-    from reana_client.api.client import current_rs_api_client, list_files
+    Examples:
+
+    	 $ reana-client ls --workflow myanalysis.42
+
+    	 $ reana-client ls --workflow myanalysis.42 --human-readable
+
+    	 $ reana-client ls --workflow myanalysis.42 'data/*root*'
+
+    	 $ reana-client ls --workflow myanalysis.42 --filter name=hello
+    """
+    from reana_client.api.client import list_files
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    search_filter = None
-    headers = ["name", "size", "last-modified"]
-    if filters:
-        _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
-        logging.info('Workflow "{}" selected'.format(workflow))
         try:
-            response = list_files(
-                workflow, access_token, filename, page, size, search_filter
-            )
+            headers = ["name", "size", "last-modified"]
+            search_filter = None
+            if filters:
+                _, search_filter = parse_filter_parameters(filters, headers)
+            
+            parameters = {
+                "page": page,
+                "size": size,
+                "search": filename or None,
+                "filter": search_filter
+            }
+            
+            response = list_files(workflow, access_token, parameters)
+            if not response:
+                display_message(
+                    "Workflow workspace does not contain any files.",
+                    msg_type="error",
+                )
+                sys.exit(1)
+
+            if output_format == JSON:
+                display_formatted_output(response, output_format)
+                return
+            elif output_format == URL:
+                file_urls = []
+                for file_info in response:
+                    file_urls.append({
+                        "name": file_info["name"],
+                        "url": get_path_from_operation_id(
+                            "api_workflows.get_file",
+                            workflow_id=workflow,
+                            filename=file_info["name"],
+                            access_token=access_token,
+                        ),
+                    })
+                display_formatted_output(file_urls, output_format)
+                return
+
             data = []
-            file_path = get_path_from_operation_id(
-                current_rs_api_client.swagger_spec.spec_dict["paths"], "download_file"
-            )
-            urls = []
-            for file_ in response:
-                if not file_["name"].startswith(FILES_BLACKLIST):
+            for file_info in response:
+                if not file_info["name"].startswith(FILES_BLACKLIST):
                     data.append(
-                        list(
-                            map(
-                                str,
-                                [
-                                    file_["name"],
-                                    file_["size"][human_readable_or_raw],
-                                    file_["last-modified"],
-                                ],
-                            )
-                        )
+                        [
+                            file_info["name"],
+                            file_info["size"][human_readable_or_raw],
+                            file_info["last-modified"],
+                        ]
                     )
-                    urls.append(
-                        ctx.obj.reana_server_url
-                        + file_path.format(
-                            workflow_id_or_name=workflow, file_name=file_["name"]
-                        )
-                    )
-            if output_format == URL:
-                display_message("\n".join(urls))
-            else:
-                display_formatted_output(data, headers, _format, output_format)
+
+            if _format:
+                data, headers = format_columns(headers, data, _format)
+
+            click_table_printer(headers, [], data)
 
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
-
             display_message(
-                "Something went wrong while retrieving file list"
-                " for workflow {0}:\n{1}".format(workflow, str(e)),
+                "File listing failed: \n{}".format(e),
                 msg_type="error",
             )
             sys.exit(1)
@@ -206,10 +214,7 @@ def download_files(
             file or a zip archive containing multiple files.
         """
         if multiple_files_zipped:
-            with zipfile.ZipFile(io.BytesIO(binary_file)) as zip_file:
-                for entry in zip_file.infolist():
-                    if not entry.is_dir():
-                        click.echo(zip_file.read(entry), nl=False)
+            pass
         else:
             click.echo(binary_file, nl=False)
 
@@ -566,8 +571,6 @@ def prune_files(
     from reana_client.api.client import prune_workspace
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         response = prune_workspace(
