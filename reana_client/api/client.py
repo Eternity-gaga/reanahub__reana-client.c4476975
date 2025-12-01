@@ -523,11 +523,6 @@ def delete_file(workflow, file_name, access_token):
              name of the file as key and info about the size as value.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.delete_file(
-            workflow_id_or_name=workflow,
-            file_name=file_name,
-            access_token=access_token,
-        ).result()
         if http_response.status_code == 200 and (
             response["deleted"] or response["failed"]
         ):
