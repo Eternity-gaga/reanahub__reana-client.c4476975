@@ -309,67 +309,56 @@ class EnvironmentValidatorBase:
 
     def _image_exists_in_dockerhub(self, image, tag):
         """Verify if image exists in DockerHub."""
-        full_image = self._get_full_image_name(image, tag or "latest")
-        # remove leading `docker.io/` prefix, if present
-        dockerhub_prefix = f"{DOCKER_REGISTRY_PREFIX}/"
-        if image.startswith(dockerhub_prefix):
-            image = image[len(dockerhub_prefix) :]
-        # Some images like `python:2.7-slim` require to specify `library`
-        # as a repository in order to work with DockerHub API v2
-        repository = "" if "/" in image else "library/"
-        docker_registry_url = DOCKER_REGISTRY_INDEX_URL.format(
-            repository=repository, image=image, tag=tag
+        # Remove registry prefix if present
+        prefixed_image = image
+        full_prefixed_image = self._get_full_image_name(image, tag or "latest")
+        if image.startswith(DOCKER_REGISTRY_PREFIX):
+            image = image[len(DOCKER_REGISTRY_PREFIX):]
+    
+        # Split into repository and image name
+        parts = image.split("/", 1)
+        if len(parts) == 1:
+            # Official image (library)
+            repository = "library"
+            image_name = parts[0]
+        else:
+            repository, image_name = parts
+    
+        # Construct DockerHub API URL
+        remote_registry_url = DOCKER_REGISTRY_INDEX_URL.format(
+            repository=repository,
+            image=image_name,
+            tag=tag or "latest"
         )
-        # Remove traling slash if no tag was specified
-        if not tag:
-            docker_registry_url = docker_registry_url[:-1]
+    
         try:
-            response = requests.get(docker_registry_url)
+            response = requests.get(remote_registry_url)
         except requests.exceptions.RequestException as e:
             logging.error(e)
-            self.messages.append(
-                {
-                    "type": "error",
-                    "message": "Something went wrong when querying {}".format(
-                        docker_registry_url
-                    ),
-                }
-            )
+            self.messages.append({
+                "type": "error",
+                "message": "Something went wrong when querying {}".format(
+                    remote_registry_url
+                ),
+            })
             return False
 
         if not response.ok:
-            if response.status_code == 404:
-                msg = response.json().get("message")
-                self.messages.append(
-                    {
-                        "type": "warning",
-                        "message": "Environment image {} does not exist in Docker Hub: {}".format(
-                            full_image, msg
-                        ),
-                    }
-                )
-                return False
-            else:
-                self.messages.append(
-                    {
-                        "type": "warning",
-                        "message": "==> WARNING: Existence of environment image {} in Docker Hub could not be verified. Status code: {} {}".format(
-                            full_image,
-                            response.status_code,
-                            response.reason,
-                        ),
-                    }
-                )
-                return False
+            msg = response.json().get("message", "Unknown error")
+            self.messages.append({
+                "type": "warning",
+                "message": "Existence of environment image {} in DockerHub could not be verified: {}".format(
+                    full_prefixed_image, msg
+                ),
+            })
+            return False
         else:
-            self.messages.append(
-                {
-                    "type": "success",
-                    "message": "Environment image {} exists in Docker Hub.".format(
-                        full_image
-                    ),
-                }
-            )
+            self.messages.append({
+                "type": "success",
+                "message": "Environment image {} exists in DockerHub.".format(
+                    full_prefixed_image
+                ),
+            })
             return True
 
     def _get_image_uid_gids(self, image, tag):
