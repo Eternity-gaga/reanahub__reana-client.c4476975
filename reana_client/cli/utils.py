@@ -337,75 +337,29 @@ def output_user_friendly_logs(workflow_logs, steps):
         are returned from the REST API.
     :param steps: List of steps to show logs for.
     """
-    key_to_description_mapping = {
-        "workflow_uuid": "Workflow ID",
-        "compute_backend": "Compute backend",
-        "backend_job_id": "Job ID",
-        "docker_img": "Docker image",
-        "cmd": "Command",
-        "status": "Status",
-        "started_at": "Started",
-        "finished_at": "Finished",
-    }
-    leading_mark = "==>"
+    if not workflow_logs:
+        display_message("No logs found for this workflow.", msg_type="info")
+        return
 
-    # REANA Workflow Engine logs
-    if workflow_logs.get("workflow_logs"):
-        click.secho(f"{leading_mark} Workflow engine logs", bold=True, fg="yellow")
-        click.echo(workflow_logs["workflow_logs"])
+    job_logs = workflow_logs.get("job_logs", {})
+    if not job_logs:
+        display_message("No job logs found for this workflow.", msg_type="info")
+        return
 
-    if workflow_logs.get("engine_specific"):
-        click.echo("\n")
-        click.secho(f"{leading_mark} Engine internal logs", fg="yellow")
-        click.secho(workflow_logs["engine_specific"])
+    for job_id, job_info in sorted(job_logs.items(), key=lambda x: x[1].get("time", "")):
+        step_name = job_info.get("job_name", "unknown")
+        if steps and step_name not in steps:
+            continue
 
-    returned_step_names = set(
-        workflow_logs["job_logs"][item]["job_name"]
-        for item in workflow_logs["job_logs"].keys()
-    )
-    if steps:
-        missing_steps = set(steps).difference(returned_step_names)
-        if missing_steps:
-            display_message(
-                "The logs of step(s) {} were not found, "
-                "check for spelling mistakes in the step "
-                "names.".format(",".join(missing_steps)),
-                msg_type="error",
-            )
-    # Job logs
-    if workflow_logs["job_logs"]:
-        click.echo("\n")
-        click.secho("{} Job logs".format(leading_mark), bold=True, fg="yellow")
-    for job_id, logs_info in workflow_logs["job_logs"].items():
-        if logs_info:
-            job_name_or_id = logs_info["job_name"] or job_id
-
-            click.secho(
-                f"{leading_mark} Step: {job_name_or_id}",
-                bold=True,
-                fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-            )
-            logs_output = logs_info["logs"]
-            # extract already used fields
-            del logs_info["logs"]
-            del logs_info["job_name"]
-
-            for key, value in logs_info.items():
-                if value:
-                    title = click.style(
-                        f"{leading_mark} {key_to_description_mapping[key]}:",
-                        fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-                    )
-                    click.echo(f"{title} {value}")
-            # show actual log content
-            if logs_output:
-                click.secho(
-                    f"{leading_mark} Logs:",
-                    fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-                )
-                click.secho(logs_output)
-            else:
-                display_message(
-                    f"Step {job_name_or_id} emitted no logs.",
-                    msg_type="info",
-                )
+        display_message(f"\nStep: {step_name}", msg_type="info")
+        display_message(f"Job ID: {job_id}", msg_type="info")
+        display_message(f"Status: {job_info.get('status', 'unknown')}", msg_type="info")
+        display_message(f"Time: {job_info.get('time', 'unknown')}", msg_type="info")
+        
+        logs = job_info.get("log", "")
+        if logs:
+            display_message("\nLogs:", msg_type="info")
+            for line in logs.splitlines():
+                display_message(line)
+        else:
+            display_message("No logs available for this step.", msg_type="info")
