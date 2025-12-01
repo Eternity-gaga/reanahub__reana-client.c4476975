@@ -354,11 +354,6 @@ def output_user_friendly_logs(workflow_logs, steps):
         click.secho(f"{leading_mark} Workflow engine logs", bold=True, fg="yellow")
         click.echo(workflow_logs["workflow_logs"])
 
-    if workflow_logs.get("engine_specific"):
-        click.echo("\n")
-        click.secho(f"{leading_mark} Engine internal logs", fg="yellow")
-        click.secho(workflow_logs["engine_specific"])
-
     returned_step_names = set(
         workflow_logs["job_logs"][item]["job_name"]
         for item in workflow_logs["job_logs"].keys()
@@ -377,35 +372,4 @@ def output_user_friendly_logs(workflow_logs, steps):
         click.echo("\n")
         click.secho("{} Job logs".format(leading_mark), bold=True, fg="yellow")
     for job_id, logs_info in workflow_logs["job_logs"].items():
-        if logs_info:
-            job_name_or_id = logs_info["job_name"] or job_id
-
-            click.secho(
-                f"{leading_mark} Step: {job_name_or_id}",
-                bold=True,
-                fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-            )
-            logs_output = logs_info["logs"]
-            # extract already used fields
-            del logs_info["logs"]
-            del logs_info["job_name"]
-
-            for key, value in logs_info.items():
-                if value:
-                    title = click.style(
-                        f"{leading_mark} {key_to_description_mapping[key]}:",
-                        fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-                    )
-                    click.echo(f"{title} {value}")
-            # show actual log content
-            if logs_output:
-                click.secho(
-                    f"{leading_mark} Logs:",
-                    fg=JOB_STATUS_TO_MSG_COLOR.get(logs_info["status"]),
-                )
-                click.secho(logs_output)
-            else:
-                display_message(
-                    f"Step {job_name_or_id} emitted no logs.",
-                    msg_type="info",
-                )
+        pass
