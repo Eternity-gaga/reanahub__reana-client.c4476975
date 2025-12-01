@@ -473,13 +473,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                     display_message(
                         f"File {file_} was successfully deleted.", msg_type="success"
                     )
-                for file_ in response["failed"]:
-                    display_message(
-                        "Something went wrong while deleting {}.\n"
-                        "{}".format(file_, response["failed"][file_]["error"]),
-                        msg_type="error",
-                    )
-                    delete_failed = True
                 if freed_space:
                     display_message(
                         f"{freed_space} bytes freed up.", msg_type="success"
@@ -507,6 +500,8 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
 @add_access_token_options
 @click.pass_context
 def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
     """Move files within workspace.
 
     The ``mv`` command allows to move files within a workspace. Note that the
@@ -516,10 +511,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     \t $ reana-client mv data/input.txt input/input.txt
     """
     from reana_client.api.client import get_workflow_status, list_files, mv_files
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         mv_files(source, target, workflow, access_token)
@@ -532,6 +523,8 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
         logging.debug(str(e))
         display_message("Something went wrong. {}".format(e), msg_type="error")
         sys.exit(1)
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("prune")
