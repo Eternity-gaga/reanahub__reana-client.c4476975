@@ -28,35 +28,21 @@ def display_message(msg, msg_type=None, indented=False):
     :type msg_type: str
     :type indented: bool
     """
-    msg_color_map = {
-        "success": PRINTER_COLOUR_SUCCESS,
-        "warning": PRINTER_COLOUR_WARNING,
-        "error": PRINTER_COLOUR_ERROR,
-        "info": PRINTER_COLOUR_INFO,
+    color_map = {
+        'info': PRINTER_COLOUR_INFO,
+        'note': PRINTER_COLOUR_INFO,  # Assuming note uses same color as info
+        'warning': PRINTER_COLOUR_WARNING,
+        'error': PRINTER_COLOUR_ERROR,
+        'success': PRINTER_COLOUR_SUCCESS
     }
-    msg_color = msg_color_map.get(msg_type, "")
-
-    if msg_type == "info":
-        if indented:
-            click.secho(
-                "  -> {}: ".format(msg_type.upper()),
-                bold=True,
-                nl=False,
-                fg=msg_color,
-            )
-            click.secho("{}".format(msg), nl=True)
-        else:
-            click.secho("==> ", bold=True, nl=False)
-            click.secho("{}".format(msg), bold=True, nl=True)
-    elif msg_type in ["error", "warning", "success"]:
-        prefix_tpl = "  -> {}: " if indented else "==> {}: "
-        click.secho(
-            prefix_tpl.format(msg_type.upper()),
-            bold=True,
-            nl=False,
-            err=msg_type == "error",
-            fg=msg_color,
-        )
-        click.secho("{}".format(msg), bold=False, err=msg_type == "error", nl=True)
+    
+    color = color_map.get(msg_type)
+    formatted_msg = msg
+    
+    if indented:
+        formatted_msg = '    ' + formatted_msg
+        
+    if color:
+        click.secho(formatted_msg, fg=color)
     else:
-        click.secho("{}".format(msg), nl=True)
+        click.echo(formatted_msg)
