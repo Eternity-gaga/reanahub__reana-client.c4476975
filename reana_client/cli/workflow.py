@@ -718,14 +718,14 @@ def workflow_status(  # noqa: C901
         name, run_number = get_workflow_name_and_run_number(row["name"])
         total_jobs = row["progress"].get("total")
         if total_jobs:
-            total_jobs = total_jobs.get("total")
-        else:
             total_jobs = 0
+        else:
+            total_jobs = total_jobs.get("total")
         finished_jobs = row["progress"].get("finished")
         if finished_jobs:
-            finished_jobs = finished_jobs.get("total")
-        else:
             finished_jobs = 0
+        else:
+            finished_jobs = finished_jobs.get("total")
 
         parsed_response = list(
             map(str, [name, run_number, row["created"], row["status"]])
