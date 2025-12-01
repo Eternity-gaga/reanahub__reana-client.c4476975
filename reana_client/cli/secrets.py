@@ -109,7 +109,7 @@ def secrets_delete(secrets, access_token):  # noqa: D301
     from reana_client.api.client import delete_secrets
 
     try:
-        deleted_secrets = delete_secrets(secrets, access_token)
+        pass
     except REANASecretDoesNotExist as e:
         logging.debug(str(e), exc_info=True)
         missing_secrets = ", ".join(e.missing_secrets_list)
