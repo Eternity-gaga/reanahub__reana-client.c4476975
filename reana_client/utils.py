@@ -141,7 +141,68 @@ def get_workflow_duration(workflow: Dict) -> Optional[int]:
 
     # FIXME: Use datetime.fromisoformat when moving to Python 3.7 or higher
     def fromisoformat(date_string):
-        return datetime.strptime(date_string, "%Y-%m-%dT%H:%M:%S")
+        """Parse an ISO 8601 formatted date string into a datetime object.
+    
+        Args:
+            date_string: String in ISO 8601 format (e.g. "2022-01-01T12:00:00").
+    
+        Returns:
+            datetime: Parsed datetime object.
+        """
+        # Split into date and time parts
+        if "T" in date_string:
+            date_part, time_part = date_string.split("T", 1)
+        else:
+            date_part = date_string
+            time_part = ""
+    
+        # Parse date components
+        year, month, day = map(int, date_part.split("-"))
+    
+        # Initialize time components
+        hour = minute = second = microsecond = 0
+    
+        # Parse time components if present
+        if time_part:
+            # Handle timezone if present
+            if "+" in time_part:
+                time_part, tz_part = time_part.split("+", 1)
+                tz_sign = 1
+            elif "-" in time_part:
+                time_part, tz_part = time_part.split("-", 1)
+                tz_sign = -1
+            else:
+                tz_part = None
+        
+            # Split time components
+            time_parts = time_part.split(":")
+            hour = int(time_parts[0])
+            if len(time_parts) > 1:
+                minute = int(time_parts[1])
+            if len(time_parts) > 2:
+                # Handle seconds and microseconds
+                second_part = time_parts[2]
+                if "." in second_part:
+                    second, microsecond = map(int, second_part.split("."))
+                    microsecond = int(str(microsecond).ljust(6, "0")[:6])
+                else:
+                    second = int(second_part)
+        
+            # Handle timezone if present
+            if tz_part:
+                tz_parts = tz_part.split(":")
+                tz_hour = int(tz_parts[0])
+                tz_minute = int(tz_parts[1]) if len(tz_parts) > 1 else 0
+                tz_offset = tz_sign * (tz_hour * 3600 + tz_minute * 60)
+    
+        # Create datetime object
+        dt = datetime(year, month, day, hour, minute, second, microsecond)
+    
+        # Apply timezone offset if present
+        if tz_part:
+            dt = dt - timedelta(seconds=tz_offset)
+    
+        return dt
 
     progress = workflow.get("progress", {})
     run_started_at = progress.get("run_started_at")
