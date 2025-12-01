@@ -91,11 +91,11 @@ class EnvironmentValidatorBase:
 
     def display_messages(self):
         """Display messages in console."""
-        for msg in self.messages:
+        for message in self.messages:
             display_message(
-                msg["message"],
-                msg_type=msg["type"],
-                indented=True,
+                message["message"],
+                msg_type=message["type"],
+                indented=False,
             )
 
     def _validate_environment_image(self, image, kubernetes_uid=None):
