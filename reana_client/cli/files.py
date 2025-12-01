@@ -250,8 +250,6 @@ def download_files(
                 )
 
                 if output_directory == STD_OUTPUT_CHAR:
-                    display_files_content(binary_file, multiple_files_zipped)
-                else:
                     outputs_file_path = os.path.join(output_directory, file_name)
                     if not os.path.exists(os.path.dirname(outputs_file_path)):
                         os.makedirs(os.path.dirname(outputs_file_path))
@@ -262,6 +260,8 @@ def download_files(
                         f"File {file_name} downloaded to {output_directory}.",
                         msg_type="success",
                     )
+                else:
+                    display_files_content(binary_file, multiple_files_zipped)
             except OSError as e:
                 logging.debug(traceback.format_exc())
                 logging.debug(str(e))
