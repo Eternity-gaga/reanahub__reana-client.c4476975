@@ -1193,12 +1193,11 @@ def workflow_delete(
     \t $ reana-client delete -w myanalysis.42\n
     \t $ reana-client delete -w myanalysis.42 --include-all-runs
     """
-    from reana_client.api.client import delete_workflow
     from reana_client.utils import get_api_url
 
-    should_delete_workspace = True
-
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+
+    should_delete_workspace = True
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
@@ -1222,6 +1221,7 @@ def workflow_delete(
                 msg_type="error",
             )
             sys.exit(1)
+    from reana_client.api.client import delete_workflow
 
 
 @workflow_management_group.command("diff")
