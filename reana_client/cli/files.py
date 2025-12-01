@@ -255,9 +255,6 @@ def download_files(
                     outputs_file_path = os.path.join(output_directory, file_name)
                     if not os.path.exists(os.path.dirname(outputs_file_path)):
                         os.makedirs(os.path.dirname(outputs_file_path))
-
-                    with open(outputs_file_path, "wb") as f:
-                        f.write(binary_file)
                     display_message(
                         f"File {file_name} downloaded to {output_directory}.",
                         msg_type="success",
@@ -364,20 +361,6 @@ def upload_files(  # noqa: C901
                 return [file for file in files if not paths_spec.match_file(file)]
 
             try:
-                with open(".gitignore") as f:
-                    gitignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
-                display_message(
-                    "Detected .gitignore file. Some files might get ignored.",
-                    msg_type="info",
-                )
-            except FileNotFoundError:
-                pass
-            else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
-
-            try:
                 with open(".reanaignore") as f:
                     reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
                 display_message(
@@ -463,13 +446,11 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     if workflow:
-        delete_failed = False
         for filename in filenames:
             try:
                 response = delete_file(workflow, filename, access_token)
                 freed_space = 0
                 for file_ in response["deleted"]:
-                    freed_space += response["deleted"][file_]["size"]
                     display_message(
                         f"File {file_} was successfully deleted.", msg_type="success"
                     )
@@ -479,7 +460,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                         "{}".format(file_, response["failed"][file_]["error"]),
                         msg_type="error",
                     )
-                    delete_failed = True
                 if freed_space:
                     display_message(
                         f"{freed_space} bytes freed up.", msg_type="success"
