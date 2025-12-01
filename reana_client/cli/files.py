@@ -352,11 +352,6 @@ def upload_files(  # noqa: C901
                         msg_type="error",
                     )
                     sys.exit(1)
-                for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
-                    files_from_directories.extend(filenames_full_path)
 
             def _filter_files(
                 files: List[str], paths_spec: pathspec.PathSpec
@@ -405,37 +400,6 @@ def upload_files(  # noqa: C901
                 filepaths.update([os.path.join(root, file) for file in files])
 
     upload_failed = False
-    for filename in filepaths:
-        try:
-            if not is_regular_path(filename):
-                display_message(f"Ignoring symlink {filepath}", msg_type="info")
-                continue
-
-            filepath = os.path.abspath(filename)
-            response = upload_to_server(workflow, filepath, access_token)
-            for file_ in response:
-                display_message(
-                    "File {} was successfully uploaded.".format(file_),
-                    msg_type="success",
-                )
-        except FileNotFoundError as e:
-            logging.debug(traceback.format_exc())
-            logging.debug(str(e))
-            display_message(
-                "File {0} could not be uploaded: "
-                "{0} does not exist.".format(filename),
-                msg_type="error",
-            )
-            upload_failed = True
-        except Exception as e:
-            logging.debug(traceback.format_exc())
-            logging.debug(str(e))
-            display_message(
-                "Something went wrong while uploading {}: \n"
-                "{}".format(filename, str(e)),
-                msg_type="error",
-            )
-            upload_failed = True
     if upload_failed:
         sys.exit(1)
 
@@ -507,6 +471,8 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
 @add_access_token_options
 @click.pass_context
 def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
+    for p in ctx.params:
+        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
     """Move files within workspace.
 
     The ``mv`` command allows to move files within a workspace. Note that the
@@ -516,10 +482,6 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
     \t $ reana-client mv data/input.txt input/input.txt
     """
     from reana_client.api.client import get_workflow_status, list_files, mv_files
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         mv_files(source, target, workflow, access_token)
@@ -532,6 +494,8 @@ def move_files(ctx, source, target, workflow, access_token):  # noqa: D301
         logging.debug(str(e))
         display_message("Something went wrong. {}".format(e), msg_type="error")
         sys.exit(1)
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
 
 
 @files_group.command("prune")
