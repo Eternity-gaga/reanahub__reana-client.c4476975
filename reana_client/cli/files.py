@@ -566,8 +566,6 @@ def prune_files(
     from reana_client.api.client import prune_workspace
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     try:
         response = prune_workspace(
