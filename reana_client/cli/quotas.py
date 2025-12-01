@@ -96,7 +96,6 @@ def quota_show(
             resource_usage, health = get_quota_resource_usage(
                 quota[resource], human_readable_or_raw
             )
-            health_color = REANA_RESOURCE_HEALTH_COLORS.get(health)
             return click.secho(resource_usage, fg=health_color)
 
         result = (
