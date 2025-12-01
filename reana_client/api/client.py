@@ -1058,7 +1058,9 @@ def add_secrets(secrets, overwrite, access_token):
     """
     try:
         (response, http_response) = current_rs_api_client.api.add_secrets(
-            secrets=secrets, access_token=access_token, overwrite=overwrite
+            secrets=secrets,
+            overwrite=overwrite,
+            access_token=access_token
         ).result()
         if http_response.status_code == 201:
             return response
@@ -1069,17 +1071,19 @@ def add_secrets(secrets, overwrite, access_token):
             )
 
     except HTTPError as e:
-        logging.debug(
-            "Secrets could not be added: "
-            "\nStatus: {}\nReason: {}\n"
-            "Message: {}".format(
-                e.response.status_code, e.response.reason, e.response.json()["message"]
-            )
-        )
-        if e.status_code == 409:
-            raise REANASecretAlreadyExists()
+        if e.response.status_code == 409:
+            raise REANASecretAlreadyExists(e.response.json())
         else:
-            raise Exception(e.response.json()["message"])
+            logging.debug(
+                "Secrets could not be added: "
+                "\nStatus: {}\nReason: {}\n"
+                "Message: {}".format(
+                    e.response.status_code,
+                    e.response.reason,
+                    e.response.json()["message"],
+                )
+            )
+        raise Exception(e.response.json()["message"])
     except Exception as e:
         raise e
 
