@@ -465,8 +465,6 @@ def workflow_start(
             display_message(status_msg, msg_type="success")
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
-    for p in ctx.params:
-        logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     parsed_parameters = {"input_parameters": parameters, "operational_options": options}
     if workflow:
