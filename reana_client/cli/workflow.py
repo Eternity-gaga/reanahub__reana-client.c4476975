@@ -457,7 +457,6 @@ def workflow_start(
 
     def display_status(workflow: str, current_status: str):
         """Display the current status of the workflow."""
-        status_msg = get_workflow_status_change_msg(workflow, current_status)
         if current_status in ["deleted", "failed", "stopped"]:
             display_message(status_msg, msg_type="error")
             sys.exit(1)
@@ -467,14 +466,11 @@ def workflow_start(
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    parsed_parameters = {"input_parameters": parameters, "operational_options": options}
     if workflow:
         if parameters or options:
             try:
                 response = get_workflow_parameters(workflow, access_token)
                 workflow_type = response["type"]
-                original_parameters = response["parameters"]
                 validate_operational_options(
                     workflow_type, parsed_parameters["operational_options"]
                 )
@@ -494,7 +490,6 @@ def workflow_start(
                 sys.exit(1)
         try:
             logging.info("Connecting to {0}".format(get_api_url()))
-            response = start_workflow(workflow, access_token, parsed_parameters)
             current_status = get_workflow_status(workflow, access_token).get("status")
             display_status(workflow, current_status)
 
