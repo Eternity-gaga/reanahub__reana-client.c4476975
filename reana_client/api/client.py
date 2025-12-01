@@ -882,9 +882,8 @@ def diff_workflows(workflow_id_a, workflow_id_b, brief, access_token, context_li
         raise e
 
 
-def open_interactive_session(
-    workflow, access_token, interactive_session_type, interactive_session_configuration
-):
+def open_interactive_session(workflow, access_token,
+    interactive_session_type, interactive_session_configuration):
     """Open an interactive session inside the workflow workspace.
 
     :param workflow: name or id of the workflow whose workspace will be available inside the
@@ -903,13 +902,14 @@ def open_interactive_session(
             interactive_session_type=interactive_session_type,
             interactive_session_configuration=interactive_session_configuration,
         ).result()
-        if http_response.status_code == 200:
-            return response["path"]
+        if http_response.status_code == 201:
+            return response
         else:
             raise Exception(
-                "Expected status code 200 but replied with "
+                "Expected status code 201 but replied with "
                 "{status_code}".format(status_code=http_response.status_code)
             )
+
     except HTTPError as e:
         logging.debug(
             "Interactive session could not be opened: "
