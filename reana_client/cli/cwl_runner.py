@@ -54,25 +54,18 @@ def get_file_dependencies_obj(cwl_obj, basedir):
     :param basedir: Workflow base dir.
     :returns: A dictionary composed of valid CWL file dependencies.
     """
-    # Load the document
-    # remove filename additions (e.g. 'v1.0/conflict-wf.cwl#collision')
-    document = cwl_obj.split("#")[0]
-    document_loader, workflow_obj, uri = fetch_document(document)
-    in_memory_buffer = io.StringIO()
-    # Get dependencies
-    printdeps(
-        workflow_obj,
-        document_loader.loader,
-        in_memory_buffer,
-        "primary",
-        uri,
-        basedir=basedir,
-    )
-    file_dependencies_obj = yaml.load(
-        in_memory_buffer.getvalue(), Loader=yaml.FullLoader
-    )
-    in_memory_buffer.close()
-    return file_dependencies_obj
+    if isinstance(cwl_obj, str):
+        if not os.path.isabs(cwl_obj):
+            cwl_obj = os.path.join(basedir, cwl_obj)
+        try:
+            loading_context, workflowobj, uri = fetch_document(cwl_obj)
+            return workflowobj
+        except Exception:
+            logging.error("Could not fetch document {}".format(cwl_obj))
+            return {}
+    elif isinstance(cwl_obj, dict):
+        return cwl_obj
+    return {}
 
 
 def upload_files(files, basedir, workflow_id, access_token):
