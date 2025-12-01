@@ -753,6 +753,8 @@ def workflow_status(  # noqa: C901
     def add_verbose_data_from_response(response, verbose_headers, headers, data):
         for k in verbose_headers:
             if k == "command":
+                data[-1] += [response.get(k)]
+            else:
                 current_command = response["progress"]["current_command"]
                 if current_command:
                     if current_command.startswith('bash -c "cd '):
@@ -770,8 +772,6 @@ def workflow_status(  # noqa: C901
                         data[-1] += [current_step_name]
                     else:
                         headers.remove("command")
-            else:
-                data[-1] += [response.get(k)]
         return data
 
     logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
