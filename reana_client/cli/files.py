@@ -480,10 +480,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                         msg_type="error",
                     )
                     delete_failed = True
-                if freed_space:
-                    display_message(
-                        f"{freed_space} bytes freed up.", msg_type="success"
-                    )
             except FileDeletionError as e:
                 display_message(str(e), msg_type="error")
                 delete_failed = True
@@ -495,8 +491,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                     msg_type="error",
                 )
                 delete_failed = True
-        if delete_failed:
-            sys.exit(1)
 
 
 @files_group.command("mv")
