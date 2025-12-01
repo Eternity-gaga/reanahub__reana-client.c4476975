@@ -89,9 +89,15 @@ class ReanaCLI(click.Group):
 @click.pass_obj
 def cli(obj, ctx, loglevel):
     """REANA client for interacting with REANA server."""
-    logging.basicConfig(
-        format=DEBUG_LOG_FORMAT if loglevel == "DEBUG" else LOG_FORMAT,
-        stream=sys.stderr,
-        level=loglevel,
-    )
-    ctx.obj = obj or Config()
+    """TODO: Implement this function"""
+    if loglevel == "DEBUG":
+        logging.basicConfig(
+            format=DEBUG_LOG_FORMAT,
+            level=getattr(logging, loglevel),
+        )
+    else:
+        logging.basicConfig(
+            format=LOG_FORMAT,
+            level=getattr(logging, loglevel),
+        )
+    obj.reana_server_url = get_api_url()
