@@ -87,7 +87,8 @@ class EnvironmentValidatorBase:
 
     def validate_environment(self):
         """Validate environments in REANA workflow."""
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
     def display_messages(self):
         """Display messages in console."""
