@@ -78,9 +78,6 @@ def get_user_quota(access_token):
              The keys are ``cpu`` and ``disk``, and refer to the respective usage and limits.
     """
     try:
-        response, http_response = current_rs_api_client.api.get_you(
-            access_token=access_token
-        ).result()
         if http_response.status_code == 200:
             return response["quota"]
         raise Exception(
