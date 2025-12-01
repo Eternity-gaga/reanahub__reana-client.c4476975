@@ -1167,9 +1167,6 @@ def info(access_token):
              and ``maximum_interactive_session_inactivity_period``.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.info(
-            access_token=access_token
-        ).result()
         if http_response.status_code == 200:
             return response
         else:
