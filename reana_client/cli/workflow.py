@@ -506,18 +506,6 @@ def workflow_start(
                         "status"
                     )
                     display_status(workflow, current_status)
-
-                    if current_status == "finished":
-                        display_message(
-                            "Listing workflow output files...", msg_type="info"
-                        )
-                        ctx.invoke(
-                            get_files,
-                            workflow=workflow,
-                            access_token=access_token,
-                            output_format="url",
-                            human_readable_or_raw="raw",
-                        )
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
