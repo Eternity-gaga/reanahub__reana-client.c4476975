@@ -563,6 +563,44 @@ def workflow_start(
 def workflow_restart(
     ctx, workflow, access_token, parameters, options, file
 ):  # noqa: D301
+
+    parsed_parameters = {
+        "input_parameters": parameters,
+        "operational_options": options,
+        "restart": True,
+    }
+    if file:
+        specification_filename = click.format_filename(file)
+        parsed_parameters["reana_specification"] = load_validate_reana_spec(
+            click.format_filename(file)
+        )
+        # upload new specification
+        ctx.invoke(
+            upload_files,
+            workflow=workflow,
+            filenames=(specification_filename,),
+            access_token=access_token,
+        )
+
+    try:
+        logging.info("Connecting to {0}".format(get_api_url()))
+        response = start_workflow(workflow, access_token, parsed_parameters)
+        workflow = response["workflow_name"] + "." + str(response["run_number"])
+        current_status = get_workflow_status(workflow, access_token).get("status")
+        display_message(
+            get_workflow_status_change_msg(workflow, current_status),
+            msg_type="success",
+        )
+    except Exception as e:
+        logging.debug(traceback.format_exc())
+        logging.debug(str(e))
+        display_message(
+            "Cannot start workflow {}: \n{}".format(workflow, str(e)),
+            msg_type="error",
+        )
+        sys.exit(1)
+
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     """Restart previously run workflow.
 
     The ``restart`` command allows to restart a previous workflow on the same
@@ -583,34 +621,8 @@ def workflow_restart(
     \t $ reana-client restart -w myanalysis.42 -o TARGET=gendata\n
     \t $ reana-client restart -w myanalysis.42 -o FROM=fitdata
     """
-    from reana_client.utils import get_api_url
-    from reana_client.api.client import (
-        get_workflow_parameters,
-        get_workflow_status,
-        start_workflow,
-    )
-
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
-
-    parsed_parameters = {
-        "input_parameters": parameters,
-        "operational_options": options,
-        "restart": True,
-    }
-    if file:
-        specification_filename = click.format_filename(file)
-        parsed_parameters["reana_specification"] = load_validate_reana_spec(
-            click.format_filename(file)
-        )
-        # upload new specification
-        ctx.invoke(
-            upload_files,
-            workflow=workflow,
-            filenames=(specification_filename,),
-            access_token=access_token,
-        )
 
     if parameters or options:
         try:
@@ -645,24 +657,12 @@ def workflow_restart(
                 msg_type="error",
             )
             sys.exit(1)
-
-    try:
-        logging.info("Connecting to {0}".format(get_api_url()))
-        response = start_workflow(workflow, access_token, parsed_parameters)
-        workflow = response["workflow_name"] + "." + str(response["run_number"])
-        current_status = get_workflow_status(workflow, access_token).get("status")
-        display_message(
-            get_workflow_status_change_msg(workflow, current_status),
-            msg_type="success",
-        )
-    except Exception as e:
-        logging.debug(traceback.format_exc())
-        logging.debug(str(e))
-        display_message(
-            "Cannot start workflow {}: \n{}".format(workflow, str(e)),
-            msg_type="error",
-        )
-        sys.exit(1)
+    from reana_client.utils import get_api_url
+    from reana_client.api.client import (
+        get_workflow_parameters,
+        get_workflow_status,
+        start_workflow,
+    )
 
 
 @workflow_execution_group.command("status")
