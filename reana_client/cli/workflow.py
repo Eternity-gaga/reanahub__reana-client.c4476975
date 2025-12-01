@@ -1270,15 +1270,20 @@ def workflow_diff(
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     def print_color_diff(lines):
+        """Print diff lines with appropriate colors.
+
+        Args:
+            lines (list): List of diff lines to print with colors.
+        """
         for line in lines:
-            line_color = None
-            if line[0] == "@":
-                line_color = "cyan"
-            elif line[0] == "-":
-                line_color = "red"
-            elif line[0] == "+":
-                line_color = "green"
-            click.secho(line, fg=line_color)
+            if line.startswith('+'):
+                click.secho(line, fg='green')
+            elif line.startswith('-'):
+                click.secho(line, fg='red')
+            elif line.startswith('@'):
+                click.secho(line, fg='cyan')
+            else:
+                click.echo(line)
 
     leading_mark = "==>"
     try:
