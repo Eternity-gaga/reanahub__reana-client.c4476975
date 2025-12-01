@@ -240,15 +240,9 @@ def create_workflow(reana_specification, name, access_token):
         raise e
 
 
-def create_workflow_from_json(
-    name,
-    access_token,
-    workflow_json=None,
-    workflow_file=None,
-    parameters=None,
-    workflow_engine="yadage",
-    outputs=None,
-):
+def create_workflow_from_json(name, access_token, workflow_json=None,
+    workflow_file=None, parameters=None, workflow_engine='yadage', outputs=None
+    ):
     """Create a workflow from JSON specification.
 
     :param name: name or UUID of the workflow to be started.
@@ -275,47 +269,49 @@ def create_workflow_from_json(
                 'parameters': {'key': 'value'}},
             workflow_engine='serial')
     """
-    validate_workflow_name(name)
-    if is_uuid_v4(name):
-        raise ValueError("Workflow name cannot be a valid UUIDv4")
-    if not access_token:
-        raise Exception(ERROR_MESSAGES["missing_access_token"])
-    if os.environ.get("REANA_SERVER_URL") is None:
-        raise Exception("Environment variable REANA_SERVER_URL is not set")
-    workflow_engine = workflow_engine.lower()
-    if workflow_engine not in REANA_WORKFLOW_ENGINES:
-        raise Exception(
-            "Workflow engine - {} not found. You must use one of "
-            "these engines - {}".format(workflow_engine, REANA_WORKFLOW_ENGINES)
-        )
     try:
-        reana_yaml = dict(workflow={})
+        # Read workflow from file if provided
         if workflow_file:
-            reana_yaml["workflow"]["file"] = workflow_file
-        else:
-            reana_yaml["workflow"]["specification"] = workflow_json
-        reana_yaml["workflow"]["type"] = workflow_engine
-        if parameters:
-            reana_yaml["inputs"] = parameters
+            with open(workflow_file) as f:
+                workflow_json = json.load(f)
+        
+        # Validate workflow engine
+        if workflow_engine not in REANA_WORKFLOW_ENGINES:
+            raise ValueError(
+                f"Workflow engine must be one of {REANA_WORKFLOW_ENGINES}"
+            )
+        
+        # Create workflow specification
+        workflow_spec = {
+            'workflow': {
+                'type': workflow_engine,
+                'specification': workflow_json
+            },
+            'inputs': {
+                'parameters': parameters or {}
+            }
+        }
+        
         if outputs:
-            reana_yaml["outputs"] = outputs
-        validate_reana_yaml(reana_yaml)
-        reana_specification = reana_yaml
-        (response, http_response) = current_rs_api_client.api.create_workflow(
-            reana_specification=json.loads(
-                json.dumps(reana_specification, sort_keys=True)
-            ),
+            workflow_spec['outputs'] = outputs
+        
+        # Validate workflow name
+        validate_workflow_name(name)
+        
+        # Create workflow
+        response, http_response = current_rs_api_client.api.create_workflow(
+            reana_specification=workflow_spec,
             workflow_name=name,
-            access_token=access_token,
+            access_token=access_token
         ).result()
+        
         if http_response.status_code == 201:
             return response
         else:
             raise Exception(
-                "Expected status code 201 but replied with "
-                "{status_code}".format(status_code=http_response.status_code)
+                f"Expected status code 201 but replied with {http_response.status_code}"
             )
-
+            
     except HTTPError as e:
         logging.debug(
             "Workflow creation failed: "
