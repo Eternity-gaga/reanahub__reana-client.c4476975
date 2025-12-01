@@ -366,8 +366,6 @@ def workflow_create(ctx, file, name, skip_validation, access_token):  # noqa: D3
         display_message("Workflow name cannot be a valid UUIDv4", msg_type="error")
         sys.exit(1)
 
-    specification_filename = click.format_filename(file)
-
     try:
         reana_specification = load_validate_reana_spec(
             specification_filename,
