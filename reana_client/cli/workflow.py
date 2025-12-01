@@ -1364,6 +1364,8 @@ def workflow_open_interactive_session(
     from reana_client.api.client import open_interactive_session, info
 
     if workflow:
+        display_message("Cannot find workflow {}".format(workflow), msg_type="error")
+    else:
         try:
             logging.info("Opening an interactive session on {}".format(workflow))
             interactive_session_configuration = {
@@ -1406,8 +1408,6 @@ def workflow_open_interactive_session(
                 msg_type="error",
             )
             sys.exit(1)
-    else:
-        display_message("Cannot find workflow {}".format(workflow), msg_type="error")
 
 
 @interactive_group.command("close")
