@@ -212,13 +212,6 @@ def create_workflow(reana_specification, name, access_token):
              the ``workflow_id`` and ``workflow_name``, along with a ``message`` of success.
     """
     try:
-        (response, http_response) = current_rs_api_client.api.create_workflow(
-            reana_specification=json.loads(
-                json.dumps(reana_specification, sort_keys=True)
-            ),
-            workflow_name=name,
-            access_token=access_token,
-        ).result()
         if http_response.status_code == 201:
             return response
         else:
