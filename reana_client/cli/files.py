@@ -97,6 +97,9 @@ def get_files(
     size,
     human_readable_or_raw,
 ):  # noqa: D301
+    from reana_client.api.client import current_rs_api_client, list_files
+    if filters:
+        _, search_filter = parse_filter_parameters(filters, headers)
     """List workspace files.
 
     The ``ls`` command lists workspace files of a workflow specified by the
@@ -110,16 +113,13 @@ def get_files(
     \t $ reana-client ls --workflow myanalysis.42 'data/*root*'\n
     \t $ reana-client ls --workflow myanalysis.42 --filter name=hello
     """  # noqa: W605
-    from reana_client.api.client import current_rs_api_client, list_files
 
-    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
+    search_filter = None
     for p in ctx.params:
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
-    search_filter = None
+    logging.debug("command: {}".format(ctx.command_path.replace(" ", ".")))
     headers = ["name", "size", "last-modified"]
-    if filters:
-        _, search_filter = parse_filter_parameters(filters, headers)
     if workflow:
         logging.info('Workflow "{}" selected'.format(workflow))
         try:
@@ -353,9 +353,6 @@ def upload_files(  # noqa: C901
                     )
                     sys.exit(1)
                 for root, _, dir_filenames in os.walk(directory_path):
-                    filenames_full_path = [
-                        os.path.join(root, file) for file in dir_filenames
-                    ]
                     files_from_directories.extend(filenames_full_path)
 
             def _filter_files(
@@ -373,13 +370,11 @@ def upload_files(  # noqa: C901
             except FileNotFoundError:
                 pass
             else:
-                files_from_directories = _filter_files(
-                    files_from_directories, gitignore_spec
-                )
+                pass
 
             try:
                 with open(".reanaignore") as f:
-                    reanaignore_spec = pathspec.PathSpec.from_lines("gitwildmatch", f)
+                    pass
                 display_message(
                     "Detected .reanaignore file. Some files might get ignored.",
                     msg_type="info",
@@ -426,7 +421,6 @@ def upload_files(  # noqa: C901
                 "{0} does not exist.".format(filename),
                 msg_type="error",
             )
-            upload_failed = True
         except Exception as e:
             logging.debug(traceback.format_exc())
             logging.debug(str(e))
@@ -435,7 +429,6 @@ def upload_files(  # noqa: C901
                 "{}".format(filename, str(e)),
                 msg_type="error",
             )
-            upload_failed = True
     if upload_failed:
         sys.exit(1)
 
@@ -463,13 +456,11 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
         logging.debug("{param}: {value}".format(param=p, value=ctx.params[p]))
 
     if workflow:
-        delete_failed = False
         for filename in filenames:
             try:
                 response = delete_file(workflow, filename, access_token)
                 freed_space = 0
                 for file_ in response["deleted"]:
-                    freed_space += response["deleted"][file_]["size"]
                     display_message(
                         f"File {file_} was successfully deleted.", msg_type="success"
                     )
@@ -479,7 +470,6 @@ def delete_files(ctx, workflow, filenames, access_token):  # noqa: D301
                         "{}".format(file_, response["failed"][file_]["error"]),
                         msg_type="error",
                     )
-                    delete_failed = True
                 if freed_space:
                     display_message(
                         f"{freed_space} bytes freed up.", msg_type="success"
