@@ -114,14 +114,14 @@ def info(ctx, access_token: str, output_format: str):  # noqa: D301
 
         response = info(access_token)
         if output_format == JSON:
-            display_message(json.dumps(response))
-        else:
             for item in response.values():
                 if not item:
                     continue
                 value = item.get("value")
                 value = ", ".join(value) if isinstance(value, list) else value
                 display_message(f"{item.get('title')}: {value}")
+        else:
+            display_message(json.dumps(response))
 
     except Exception as e:
         logging.debug(traceback.format_exc())
